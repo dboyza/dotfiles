@@ -1073,8 +1073,6 @@ final class Companion: NSObject, NSApplicationDelegate {
         for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
             NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(workspaceChanged), name: name, object: nil)
         }
-        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(applicationTerminated),
-            name: NSWorkspace.didTerminateApplicationNotification, object: nil)
         // Native title-bar drags and edge resizes start live following before AX reports any move.
         dragMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in
             let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
@@ -1090,10 +1088,6 @@ final class Companion: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) { overlays.removeAll() }
-
-    @objc func applicationTerminated(_ notification: Notification) {
-        if !weztermRunning() { NSApp.terminate(nil) }
-    }
 
     // Clicking the wallpaper activates Finder, then Show Desktop slides windows away without AX notice.
     // Check on-screen bounds every frame meanwhile so the badges hide as soon as the slide starts.
@@ -1171,6 +1165,8 @@ final class Companion: NSObject, NSApplicationDelegate {
         guard !refreshing else { return }
         refreshing = true
         defer { refreshing = false }
+        // Polled rather than notified, so a helper started or left without WezTerm still exits.
+        guard weztermRunning() else { return NSApp.terminate(nil) }
         guard AXIsProcessTrusted() else {
             for overlay in overlays.values { overlay.hide() }
             return
