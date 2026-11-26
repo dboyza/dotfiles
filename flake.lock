@@ -28,11 +28,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795708075,
-        "narHash": "sha256-Ev4W1+Gyfu0iJnlB5Kmoio5YLAFMEC2rMWR+u2thGHU=",
+        "lastModified": 1795708982,
+        "narHash": "sha256-D5/SMPGoFmGGPxje19zyaqaqMcMmNG3/p8gI56mR9wI=",
         "owner": "dboyza",
         "repo": "inv",
-        "rev": "cf2fdbf0bf932c1642ffc254718075d599a08df4",
+        "rev": "bd171fc23577c9f0e4ef1b60b981c1a0e343d58e",
         "type": "github"
       },
       "original": {
