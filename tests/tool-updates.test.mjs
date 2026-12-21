@@ -191,8 +191,8 @@ test('native downloads are verified before writing an executable', async t => {
   if (process.platform !== 'win32') assert.ok(fs.statSync(path.join(root, installed.executable)).mode & 0o111);
 });
 
-// Section: CLI update-before-launch workflow
-test('Claude launch checks, installs, and starts the new release before accepting arguments', {
+// Section: Claude manual update workflow
+test('Claude launch reuses the installed release; --update-only installs the new one', {
   skip: process.platform === 'win32' && 'Unix executable fixture; Windows selection is tested separately',
 }, async t => {
   const base = fixture(t);
@@ -210,10 +210,17 @@ test('Claude launch checks, installs, and starts the new release before acceptin
       return new Response(${JSON.stringify(binary)});
     };
   `);
-  const result = spawnSync(process.execPath, ['--import', mock, path.resolve('scripts/claude'), 'space here'], {
+  const cli = (...args) => spawnSync(process.execPath, ['--import', mock, ...args], {
     cwd: base, encoding: 'utf8',
     env: { ...process.env, DOTFILES_TOOL_UPDATE: '1', XDG_DATA_HOME: base, LOCALAPPDATA: base },
   });
+  const pinned = cli(path.resolve('scripts/claude'), 'space here');
+  assert.equal(pinned.status, 7, pinned.stderr);
+  assert.deepEqual(JSON.parse(pinned.stdout).args, ['space here']);
+  assert.equal(pinned.stderr, '');
+  const update = cli(path.resolve('scripts/dotfiles-tool.mjs'), '--update-only', 'claude');
+  assert.equal(update.status, 0, update.stderr);
+  const result = cli(path.resolve('scripts/claude'), 'space here');
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), 'new:space here:1:1');
   const state = JSON.parse(fs.readFileSync(path.join(root, 'claude', 'current.json')));

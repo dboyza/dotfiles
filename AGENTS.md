@@ -117,7 +117,8 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
   Preserve thin launchers and verify deployment against this inventory.
 
 - On macOS, Linux, WSL, and native Windows, keep Codex, Claude Code, Pi, opencode, and Herdr on the shared `scripts/dotfiles-tool.mjs` launcher with writable, versioned installations outside the Nix store.
-  On Linux, Nix manages the launchers, Node.js, ripgrep, and bubblewrap; package updates happen at launch.
+  On Linux, Nix manages the launchers, Node.js, ripgrep, and bubblewrap; package updates happen at launch, except Claude Code.
+  Launch the installed Claude Code release without an update check; upgrade it only through `--update-only claude`.
   Preserve offline fallback, serialized updates, and the `DOTFILES_TOOL_UPDATE=0` bypass.
   Install official standalone releases for all five tools, using GitHub asset SHA-256 digests for Codex, Pi, and opencode and publisher manifests for Claude Code and Herdr.
   Preserve complete Codex and Pi runtime bundles and Herdr's ConPTY runtime on Windows; reject archive links and unsafe paths before extraction.

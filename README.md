@@ -84,13 +84,14 @@ Keep this checkout at the same path.
 Run bootstrap after moving it, adding managed paths, or changing Nix packages or system settings.
 Pi can write settings and Lazy can update `nvim/lazy-lock.json` directly in the checkout, so review those changes before committing.
 
-Codex, Claude Code, Pi, opencode, and Herdr check for the latest release whenever you launch them on macOS, Linux, WSL, and native Windows.
+Codex, Pi, opencode, and Herdr check for the latest release whenever you launch them on macOS, Linux, WSL, and native Windows.
 The first launch installs the tool; later launches update it before starting your session.
+Claude Code also installs on first launch, but then stays on that version until you run `node scripts/dotfiles-tool.mjs --update-only claude`.
 All five use checksum-verified standalone releases from their official publishers, with complete runtime bundles preserved.
 The update launchers still require Node.js; installing or updating the applications no longer invokes npm.
 Updates use writable, versioned installations under `${XDG_DATA_HOME:-~/.local/share}/dotfiles/tools` on macOS and Linux or `%LOCALAPPDATA%/dotfiles/tools` on Windows, separate from the Nix store.
 If a check or update fails, the launcher starts the installed version, and simultaneous launches share an update lock.
-Use `DOTFILES_TOOL_UPDATE=0 codex` to skip the update check for a launch; the same variable works with all five tools.
+Use `DOTFILES_TOOL_UPDATE=0 codex` to skip the update check for a launch; the same variable works with every tool.
 The bypass requires a previously installed version.
 To install or update without starting a session, run `node scripts/dotfiles-tool.mjs --update-only codex` from the checkout, substituting any of the five tool names.
 Archived Pi customizations require an explicit opt-in and a fresh compatibility check before reactivation.
@@ -139,7 +140,7 @@ Use the [code map and editing guide](docs/code-map.md) to locate behavior, under
 | `nix/home.nix` | Defines portable packages and managed home files. |
 | `nix/darwin.nix` | Defines macOS settings and Homebrew activation. |
 | `nix/homebrew.nix` | Declares macOS command-line dependencies and the font cask. |
-| `scripts/dotfiles-tool.mjs` | Checks and installs agent-tool releases at launch. |
+| `scripts/dotfiles-tool.mjs` | Installs, updates, and launches agent tools. |
 | `agents/` | Stores shared coding-agent instructions and skills. |
 | `pi/` | Stores active default settings and a separate inactive customization archive. |
 | `claude/` | Stores the Claude Code status line script. |

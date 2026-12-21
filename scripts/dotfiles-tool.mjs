@@ -12,6 +12,8 @@ const inventory = JSON.parse(fs.readFileSync(new URL('./managed-tools.json', imp
 const repositories = Object.fromEntries(Object.entries(inventory)
   .filter(([, tool]) => tool.github).map(([name, tool]) => [name, tool.github]));
 const managedTools = new Set(Object.keys(inventory));
+// These tools launch their installed release; only --update-only upgrades them.
+const manualUpdateTools = new Set(['claude']);
 const metadataTimeoutMs = 5000;
 const downloadTimeoutMs = 90000;
 const commandTimeoutMs = 180000;
@@ -286,7 +288,7 @@ function verifyInstallation(tool, directory, installed) {
 
 export async function ensureInstallation(tool, {
   root = dataRoot(), update = process.env.DOTFILES_TOOL_UPDATE !== '0',
-  latest = latestRelease, install = installRelease,
+  latest = latestRelease, install = installRelease, reuseInstalled = false,
   log = message => console.error(`[${tool}] ${message}`), waitMilliseconds = firstInstallWaitMs,
 } = {}) {
   if (!managedTools.has(tool)) throw new Error(`Unknown managed tool: ${tool}`);
@@ -297,6 +299,7 @@ export async function ensureInstallation(tool, {
     if (!state) throw new Error(`${tool} has not been installed; launch once with updates enabled`);
     return { directory, release: state.current };
   }
+  if (reuseInstalled && state) return { directory, release: state.current };
 
   // Observe the current installation, then serialize any mutation.
   let unlock;
@@ -342,7 +345,9 @@ export async function main(tool, args = []) {
   try {
     const updateOnly = tool === '--update-only';
     if (updateOnly) [tool, ...args] = args;
-    const { directory, release } = await ensureInstallation(tool);
+    const { directory, release } = await ensureInstallation(tool, {
+      reuseInstalled: !updateOnly && manualUpdateTools.has(tool),
+    });
     if (updateOnly) return;
     const [executable, ...prefix] = command(directory, release);
     const child = spawn(executable, [...prefix, ...args], {

@@ -37,7 +37,7 @@ The older `./bootstrap.sh --update` form is an alias for the same behavior.
 
 An update may change `flake.lock`.
 Review and commit that file when the refresh is intentional.
-On every supported platform, Codex, Claude Code, Pi, opencode, and Herdr update independently at launch; bootstrap manages their launchers and runtime dependencies.
+On every supported platform, Codex, Pi, opencode, and Herdr update independently at launch, while Claude Code updates only on request; bootstrap manages their launchers and runtime dependencies.
 
 After activation, bootstrap verifies managed links, Pi settings, launcher syntax, the tmux prefix, WezTerm configuration, and platform integration.
 Managed tool names and GitHub release owners are declared once in `scripts/managed-tools.json`, consumed by the updater, Nix, and the Windows launcher installer.
@@ -63,9 +63,10 @@ Use `brew uninstall --formula herdr pi-coding-agent opencode` and `brew uninstal
 Do not use `--zap`, which can remove application data.
 Bootstrap intentionally does not uninstall existing Brew packages automatically.
 
-## Update agent tools at launch
+## Update agent tools
 
-Launching `codex`, `claude`, `pi`, `opencode`, or `herdr` checks the official release source and installs a new release before starting the application.
+Launching `codex`, `pi`, `opencode`, or `herdr` checks the official release source and installs a new release before starting the application.
+Launching `claude` installs it only when missing; upgrade it with `node scripts/dotfiles-tool.mjs --update-only claude`.
 This applies to macOS, Linux, WSL, and native Windows.
 Codex, Pi, and opencode follow the latest stable GitHub release from their official repositories; Claude Code follows its native `latest` channel, and Herdr follows its stable release manifest.
 Prerelease version identifiers are rejected.

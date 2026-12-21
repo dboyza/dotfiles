@@ -82,7 +82,7 @@ macOS uses its built-in Zsh as the login shell so first activation does not depe
 The `zsh` command in your interactive PATH comes from Homebrew.
 Codex CLI, Claude Code, Pi, opencode, and Herdr use managed launchers in `~/.local/bin`, which takes precedence over Homebrew in Zsh.
 Each launcher checks for updates and installs a new release before starting the tool, falling back to the installed version if an update fails.
-See [agent-tool updates and migration](operations.md#update-agent-tools-at-launch) for storage paths, bypass controls, and manual update commands.
+See [agent-tool updates and migration](operations.md#update-agent-tools) for storage paths, bypass controls, and manual update commands.
 Existing credentials, settings, and sessions are preserved.
 
 Home Manager builds `inv` from the `inv` flake input; run `inv` to see every custom install, compare it against these declarations, and upgrade or remove packages.
