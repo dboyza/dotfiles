@@ -371,6 +371,8 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 - Keep the local runner's exit codes consistent: 77 is skipped/not applicable, 78 is unavailable, and other nonzero codes fail.
   Report missing optional subchecks with `UNAVAILABLE:` and use `--strict` when all prerequisites are required.
 
+- Stub the managed agent commands in tests that use an empty home; otherwise their launchers download real releases.
+
 - Test observable behavior and failure recovery; avoid source-substring assertions when a function can be exercised directly.
 
 - In setup documentation, label PowerShell commands separately from WSL shell commands so Windows-host actions cannot be confused with Linux guest actions.

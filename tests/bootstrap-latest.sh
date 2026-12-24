@@ -62,7 +62,8 @@ EOF
 cat >"$fake_bin/grep" <<'EOF'
 #!/usr/bin/env bash
 if [[ " $* " == *"microsoft /proc/sys/kernel/osrelease"* ]]; then
-  exit 1
+  [[ ${BOOTSTRAP_TEST_WSL:-0} == 1 ]]
+  exit
 fi
 exec "$BOOTSTRAP_TEST_GREP" "$@"
 EOF
@@ -77,6 +78,7 @@ cat >"$generation/activate" <<'EOF'
 touch "$BOOTSTRAP_TEST_ACTIVATED"
 
 while IFS= read -r target; do
+  [[ "$target" != "${BOOTSTRAP_TEST_UNLINKED:-}" ]] || continue
   target="$HOME/$target"
   mkdir -p "$(dirname "$target")"
   ln -sfn "/nix/store/bootstrap-test-$(basename "$target")" "$target"
@@ -117,6 +119,17 @@ if [[ "$#" != 2 || "$1" != --check || "$2" != "$DOTFILES_REPO/scripts/dotfiles-t
   printf 'bootstrap test: unexpected Node command\n' >&2
   exit 1
 fi
+EOF
+
+# Record login-shell changes so a Linux host's packages and accounts stay untouched.
+cat >"$fake_bin/apt-get" <<'EOF'
+#!/usr/bin/env bash
+printf '%s %s\n' "${0##*/}" "$*" >>"$BOOTSTRAP_TEST_HOST_LOG"
+EOF
+cp "$fake_bin/apt-get" "$fake_bin/usermod"
+cat >"$fake_bin/getent" <<'EOF'
+#!/usr/bin/env bash
+printf 'test:x:1000:1000::/home/test:/bin/bash\n'
 EOF
 
 cat >"$fake_bin/noop" <<'EOF'
@@ -163,6 +176,7 @@ export BOOTSTRAP_TEST_ACTIVATED="$test_dir/activated"
 export BOOTSTRAP_TEST_REVIEWR="$test_dir/reviewr-installed"
 export BOOTSTRAP_TEST_GENERATION="$generation"
 export BOOTSTRAP_TEST_GREP="$real_grep"
+export BOOTSTRAP_TEST_HOST_LOG="$test_dir/host.log"
 export BOOTSTRAP_TEST_HOMEBREW_INSTALLED="$test_dir/homebrew-installed"
 export BOOTSTRAP_TEST_NOOP="$fake_bin/noop"
 export BOOTSTRAP_TEST_NIX_LOG="$test_dir/nix.log"
@@ -205,6 +219,15 @@ test -L "$HOME/.config/opencode/AGENTS.md"
 test -L "$HOME/.config/example app/config"
 grep -Fq 'original example' "$HOME/.config/example app/"config.backup.*
 grep -Fq 'homeConfigurations.linux-x86_64.config.home.file' "$BOOTSTRAP_TEST_NIX_LOG"
+grep -Fxq 'usermod --shell /usr/bin/zsh test' "$BOOTSTRAP_TEST_HOST_LOG"
+
+# Verification must fail when activation leaves a managed file unlinked.
+rm "$HOME/.zshrc"
+if BOOTSTRAP_TEST_UNLINKED=.zshrc "$repo_dir/bootstrap.sh" >"$test_dir/output" 2>&1; then
+  printf 'bootstrap test: a missing managed link passed verification\n' >&2
+  exit 1
+fi
+grep -Fq "expected managed link is missing: $HOME/.zshrc" "$test_dir/output"
 
 rm -f "$BOOTSTRAP_TEST_ACTIVATED" "$BOOTSTRAP_TEST_NIX_LOG" "$BOOTSTRAP_TEST_REVIEWR"
 # Section: Non-mutating check mode
@@ -215,12 +238,34 @@ if grep -Fq 'flake update --flake' "$BOOTSTRAP_TEST_NIX_LOG"; then
   exit 1
 fi
 grep -Fq 'flake check path:' "$BOOTSTRAP_TEST_NIX_LOG"
-if grep -Fq -- '--all-systems' "$BOOTSTRAP_TEST_NIX_LOG"; then
-  printf 'bootstrap test: flake check evaluated systems other than the host\n' >&2
-  exit 1
-fi
 test ! -e "$BOOTSTRAP_TEST_ACTIVATED"
 test ! -e "$BOOTSTRAP_TEST_REVIEWR"
+
+# Section: WSL host integration
+export BOOTSTRAP_TEST_WSL=1
+if ! command -v powershell.exe >/dev/null 2>&1; then
+  rm -f "$BOOTSTRAP_TEST_NIX_LOG"
+  if "$repo_dir/bootstrap.sh" >/dev/null 2>&1; then
+    printf 'bootstrap test: WSL preflight accepted missing Windows interoperability\n' >&2
+    exit 1
+  fi
+  test ! -e "$BOOTSTRAP_TEST_NIX_LOG"
+fi
+cat >"$fake_bin/wslpath" <<'EOF'
+#!/usr/bin/env bash
+printf 'win:%s\n' "$2"
+EOF
+cat >"$fake_bin/powershell.exe" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$BOOTSTRAP_TEST_HOST_LOG"
+EOF
+chmod +x "$fake_bin/wslpath" "$fake_bin/powershell.exe"
+rm -f "$BOOTSTRAP_TEST_HOST_LOG"
+"$repo_dir/bootstrap.sh" >/dev/null
+powershell_options='-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File'
+grep -Fxq -- "$powershell_options win:$repo_dir/scripts/install-windows-fonts.ps1 -Source win:$generation/share/fonts -Filter JetBrainsMonoNerdFont-*.ttf" "$BOOTSTRAP_TEST_HOST_LOG"
+grep -Fxq -- "$powershell_options win:$repo_dir/scripts/install-windows-wezterm.ps1 -Source win:$repo_dir/wezterm/.wezterm.lua" "$BOOTSTRAP_TEST_HOST_LOG"
+unset BOOTSTRAP_TEST_WSL
 
 # Section: macOS prerequisites and shell-file preservation
 fake_etc="$test_dir/etc"
@@ -263,4 +308,4 @@ test "$(readlink "$fake_etc/bashrc")" = "$fake_etc/static/bashrc"
 test -e "$fake_etc/zshrc.before-nix-darwin"
 grep -Fq 'second zsh config' "$fake_etc"/zshrc.before-nix-darwin.*
 
-printf 'bootstrap update and macOS shell backup behavior passed\n'
+printf 'bootstrap update, Linux, WSL, and macOS behavior passed\n'

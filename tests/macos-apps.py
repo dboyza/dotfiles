@@ -160,16 +160,19 @@ sys.stdout.buffer.write(os.fsencode(os.environ.get("TEST_SPOTLIGHT", "")))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((current / "Contents/Info.plist").read_bytes(), before)
 
-    def test_requested_apps_preserve_existing_bundles(self):
-        manifest = json.loads((INSTALLER.parent.parent / "nix/macos-apps.json").read_text())
-        apps = [app for app in manifest if app["id"] in {
-            "ru.starmel.OpenSuperWhisper", "eu.exelban.Stats", "com.rileycx.strafe"}]
-        self.assertEqual(len(apps), 3)
+    def test_real_manifest_entries_are_installable(self):
+        apps = json.loads((INSTALLER.parent.parent / "nix/macos-apps.json").read_text())
+        for field in ("id", "bundle"):
+            self.assertEqual(len({app[field].casefold() for app in apps}), len(apps), f"duplicate {field}")
         for app in apps:
-            self.bundle(self.system / ("Renamed " + app["bundle"]), app, "0.1")
-        result = self.run_cli(apps)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.calls(), [])
+            with self.subTest(app=app["bundle"]):
+                self.assertTrue(app["bundle"].endswith(".app"))
+                self.assertEqual(sum(source in app for source in ("cask", "app_store_id", "url")), 1)
+                if "url" in app:
+                    self.assertTrue(app["url"].startswith("https://"))
+                    self.assertRegex(app["sha256"], r"^[0-9a-f]{64}$")
+                    self.assertRegex(app["minimum_macos"], r"^\d+(\.\d+)*$")
+                self.assertEqual("build" in app, "source_directory" in app)
 
     # Section: Preflight and native build prerequisites
     def test_preflight_existing_strafe_needs_no_toolchain(self):

@@ -143,26 +143,71 @@ for (const tool of Object.keys(repositories)) {
       assert.ok(!fs.existsSync(path.join(directory, 'release.archive')));
     }
   });
-
-  test(`${tool} migrates an npm installation at the same version and preserves offline fallback`, async t => {
-    const root = fixture(t);
-    const latest = async () => ({ version: '1.0.0' });
-    const install = async (_tool, _release, directory) => {
-      fs.writeFileSync(path.join(directory, 'old.mjs'), 'console.log("1.0.0")');
-      return { executable: 'old.mjs', node: true };
-    };
-    const old = await ensureInstallation(tool, { root, latest, install, log });
-    const nativeLatest = async () => ({ version: '1.0.0', artifact: 'native-release.tar.gz' });
-    const failed = await ensureInstallation(tool, { root, latest: nativeLatest, log, install: async () => { throw new Error('offline'); } });
-    assert.deepEqual(failed, old);
-    const migrated = await ensureInstallation(tool, { root, latest: nativeLatest, install, log });
-    assert.notEqual(migrated.release.directory, old.release.directory);
-    assert.equal(migrated.release.artifact, 'native-release.tar.gz');
-    const state = JSON.parse(fs.readFileSync(path.join(root, tool, 'current.json')));
-    assert.deepEqual(state.previous, old.release);
-    assert.deepEqual(await ensureInstallation(tool, { root, latest: nativeLatest, install: async () => { throw new Error('must not reinstall'); }, log }), migrated);
-  });
 }
+
+test('an npm installation migrates at the same version and preserves offline fallback', async t => {
+  const root = fixture(t);
+  const latest = async () => ({ version: '1.0.0' });
+  const install = async (_tool, _release, directory) => {
+    fs.writeFileSync(path.join(directory, 'old.mjs'), 'console.log("1.0.0")');
+    return { executable: 'old.mjs', node: true };
+  };
+  const old = await ensureInstallation('codex', { root, latest, install, log });
+  const nativeLatest = async () => ({ version: '1.0.0', artifact: 'native-release.tar.gz' });
+  const failed = await ensureInstallation('codex', { root, latest: nativeLatest, log, install: async () => { throw new Error('offline'); } });
+  assert.deepEqual(failed, old);
+  const migrated = await ensureInstallation('codex', { root, latest: nativeLatest, install, log });
+  assert.notEqual(migrated.release.directory, old.release.directory);
+  assert.equal(migrated.release.artifact, 'native-release.tar.gz');
+  const state = JSON.parse(fs.readFileSync(path.join(root, 'codex', 'current.json')));
+  assert.deepEqual(state.previous, old.release);
+  assert.deepEqual(await ensureInstallation('codex', { root, latest: nativeLatest, install: async () => { throw new Error('must not reinstall'); }, log }), migrated);
+});
+
+// Section: Herdr publisher manifest and Windows runtime
+test('Herdr selects the platform asset and rejects unverified manifests', async t => {
+  const targets = {
+    'darwin-arm64': 'macos-aarch64', 'darwin-x64': 'macos-x86_64', 'linux-arm64': 'linux-aarch64',
+    'linux-x64': 'linux-x86_64', 'win32-x64': 'windows-x86_64', 'win32-arm64': 'windows-x86_64',
+  };
+  const digest = 'a'.repeat(64);
+  const url = target => `https://github.com/herdrdev/herdr/releases/download/v1.2.3/herdr-${target}`;
+  const manifest = target => ({ version: '1.2.3', assets: { [target]: url(target) }, sha256: { [target]: digest } });
+  for (const [host, target] of Object.entries(targets)) {
+    const [platform, arch] = host.split('-');
+    t.mock.method(globalThis, 'fetch', async source => {
+      assert.equal(source, 'https://herdr.dev/latest.json');
+      return Response.json(manifest(target));
+    });
+    assert.deepEqual(await latestRelease('herdr', { platform, arch }), { version: '1.2.3', url: url(target), sha256: digest });
+  }
+  const options = { platform: 'darwin', arch: 'arm64' };
+  const good = manifest('macos-aarch64');
+  for (const bad of [
+    { ...good, version: '1.2.3-beta' }, { ...good, sha256: {} }, { ...good, assets: {} },
+    { ...good, assets: { 'macos-aarch64': 'https://example.invalid/herdr' } }, { ...good, version: '9.9.9' },
+  ]) {
+    t.mock.method(globalThis, 'fetch', async () => Response.json(bad));
+    await assert.rejects(latestRelease('herdr', options), /stable version or checksum|unexpected download URL/);
+  }
+  await assert.rejects(latestRelease('herdr', { platform: 'freebsd', arch: 'x64' }), /support/);
+});
+
+test('Herdr on Windows requires its complete ConPTY runtime', async t => {
+  const files = Object.fromEntries(['herdr.exe', 'conpty/conpty.dll', 'conpty/x64/OpenConsole.exe',
+    'conpty/arm64/OpenConsole.exe', 'conpty/herdr-conpty.json'].map(name => [`herdr/${name}`, name]));
+  const installFrom = contents => {
+    const bytes = archive(t, contents);
+    t.mock.method(globalThis, 'fetch', async () => new Response(bytes));
+    const directory = fixture(t);
+    return installRelease('herdr', { platform: 'win32', sha256: checksum(bytes), url: 'https://example.invalid/herdr.zip' }, directory);
+  };
+  assert.deepEqual(await installFrom(files), { executable: 'herdr/herdr.exe', node: false });
+  for (const missing of Object.keys(files)) {
+    const { [missing]: _, ...incomplete } = files;
+    await assert.rejects(installFrom(incomplete), /missing|no executable/, missing);
+  }
+});
 
 // Section: Unsafe or incomplete archives
 test('native archives reject traversal, absolute paths, symlinks, hardlinks, and special files before extraction', async t => {

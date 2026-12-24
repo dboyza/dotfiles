@@ -19,7 +19,8 @@ Tiny files and configuration tables use their existing structure instead of arti
 | Floating tabs and native fallback | `wezterm/config/{tabs,protocol}.lua`, `wezterm/floating-tabs/{main.swift,windows.cs}` | `tests/wezterm-floating-tabs.sh`, Windows `.ps1` counterpart |
 | Editor settings, mappings, plugins | `nvim/init.lua`, `nvim/lua/config/`, `nvim/lua/plugins/` | `tests/compatibility.sh`, `tests/keyboard-routing.py` |
 | Clipboard selection and UTF-8 transport | `scripts/dotfiles-clipboard`, `scripts/win-{copy,paste}` | `tests/clipboard.sh`, `tests/wsl-clipboard.sh` |
-| Shell, prompt, multiplexers | `zsh/`, `starship/starship.toml`, `tmux/.tmux.conf`, `herdr/*.toml` | `tests/compatibility.sh`, `tests/tmux-plugins.sh`, `tests/keyboard-routing.py` |
+| Shared colors | `theme/palette.json`, `scripts/sync-palette.py` | `tests/palette.py`, `tests/compatibility.sh` |
+| Shell, prompt, multiplexers | `zsh/`, `starship/starship.toml`, `tmux/.tmux.conf`, `herdr/*.toml` | `tests/zsh-session.py`, `tests/compatibility.sh`, `tests/tmux-plugins.sh`, `tests/keyboard-routing.py` |
 | Reviewr installation | `scripts/install-herdr-plugins.mjs`, `herdr/reviewr.toml` | `tests/herdr-plugins.test.mjs`, `tests/bootstrap-latest.sh` |
 | Claude Code status line | `claude/statusline.sh`, linked to `~/.claude/statusline.sh` | `tests/claude-statusline.sh` |
 | Agent instructions and authored skills | Root `AGENTS.md` for this repo; `agents/global/AGENTS.md` for shared policy; `agents/skills/` for skills | Review deployed links and the skill's own instructions |

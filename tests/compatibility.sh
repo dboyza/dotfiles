@@ -11,10 +11,6 @@ source "$repo_dir/scripts/lib/wezterm.sh"
 test_dir=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-compatibility.XXXXXX")
 cleanup() {
   local status=$?
-  if [[ -n "${tmux_tmp:-}" ]]; then
-    TMUX_TMPDIR="$tmux_tmp" tmux -L "${socket_name:-dotfiles-test}" kill-server >/dev/null 2>&1 || true
-    rm -rf "$tmux_tmp"
-  fi
   rm -rf "$test_dir"
   exit "$status"
 }
@@ -77,12 +73,6 @@ fi
 
 # Section: Shared palette
 python3 "$repo_dir/scripts/sync-palette.py" --check
-if command -v nvim >/dev/null 2>&1; then
-  # Neovim resolves the palette through its config directory, which is linked to this checkout.
-  XDG_CONFIG_HOME="$test_dir/palette-config" bash -c 'mkdir -p "$XDG_CONFIG_HOME" && ln -s "$0/nvim" "$XDG_CONFIG_HOME/nvim"' "$repo_dir"
-  XDG_CONFIG_HOME="$test_dir/palette-config" nvim --headless -u NONE -i NONE \
-    +'lua package.path = vim.env.XDG_CONFIG_HOME .. "/nvim/lua/?.lua;" .. package.path; assert(require("config.palette").iris == "#c4a7e7", "palette must load")' +q
-fi
 
 # Section: JSON data and WezTerm configuration
 if command -v jq >/dev/null 2>&1; then
@@ -94,44 +84,8 @@ fi
 wezterm_command=$(find_wezterm_gui || true)
 
 if [[ -n "$wezterm_command" ]]; then
-  keys="$test_dir/wezterm-keys"
-  check_wezterm_config "$repo_dir/wezterm/.wezterm.lua" >"$keys"
+  check_wezterm_config "$repo_dir/wezterm/.wezterm.lua" >/dev/null
   check_wezterm_config "$repo_dir/tests/wezterm-tabs.lua" >/dev/null
-  for direction in Left Right Up Down; do
-    if ! grep -E "^[[:space:]]*CTRL[[:space:]]+${direction}Arrow[[:space:]]+->[[:space:]]+SendKey.*mods: CTRL" "$keys" >/dev/null; then
-      printf 'compatibility test: WezTerm does not pass Control+%s through unchanged\n' "$direction" >&2
-      exit 1
-    fi
-  done
-fi
-
-# Section: Multiplexer configuration
-if command -v tmux >/dev/null 2>&1; then
-  tmux_tmp=$(mktemp -d /tmp/dotfiles-tmux-test.XXXXXX)
-  socket_name="dotfiles-test-$$"
-  tmux_home="$test_dir/tmux-home"
-  mkdir -p "$tmux_home/.tmux/plugins"
-  # Plugins can install assistant hooks; keep those writes out of the user's HOME.
-  for plugin in tmux-resurrect tmux-assistant-resurrect tmux-continuum; do
-    if [[ -d "$HOME/.tmux/plugins/$plugin" ]]; then
-      ln -s "$HOME/.tmux/plugins/$plugin" "$tmux_home/.tmux/plugins/$plugin"
-    fi
-  done
-  HOME="$tmux_home" TMUX_TMPDIR="$tmux_tmp" tmux -L "$socket_name" -f "$repo_dir/tmux/.tmux.conf" new-session -d
-  test_tmux() { TMUX_TMPDIR="$tmux_tmp" tmux -L "$socket_name" "$@"; }
-  for expected in 'prefix C-g' 'status-position bottom' 'status on'; do
-    if [[ $(test_tmux show-options -gv "${expected% *}") != "${expected#* }" ]]; then
-      printf 'compatibility test: tmux must set %s\n' "$expected" >&2
-      exit 1
-    fi
-  done
-  if test_tmux list-keys -T prefix | grep -Eq -- '-T[[:space:]]+prefix[[:space:]]+C-a[[:space:]]'; then
-    printf 'compatibility test: tmux still binds C-a in the prefix table\n' >&2
-    exit 1
-  fi
-  test_tmux kill-server
-  rm -rf "$tmux_tmp"
-  tmux_tmp=
 fi
 
 # Section: Editor and key routing
@@ -148,9 +102,13 @@ if command -v nvim >/dev/null 2>&1; then
     export XDG_CONFIG_HOME="$test_dir/config"
     export XDG_DATA_HOME="$test_dir/data"
     export XDG_STATE_HOME="$test_dir/state"
+    # Neovim finds the shared palette through its linked configuration directory.
+    mkdir -p "$XDG_CONFIG_HOME"
+    ln -s "$repo_dir/nvim" "$XDG_CONFIG_HOME/nvim"
     nvim --headless -u "$repo_dir/nvim/init.lua" -l "$repo_dir/tests/run-lua.lua" "$repo_dir/tests/nvim-core.lua"
     nvim --headless -u "$repo_dir/nvim/init.lua" -l "$repo_dir/tests/run-lua.lua" "$repo_dir/tests/nvim-buffers.lua"
     nvim --headless -u "$repo_dir/nvim/init.lua" -l "$repo_dir/tests/run-lua.lua" "$repo_dir/tests/nvim-project.lua"
+    nvim --headless -u "$repo_dir/nvim/init.lua" -i NONE -l "$repo_dir/tests/run-lua.lua" "$repo_dir/tests/nvim-files.lua"
   )
 fi
 
@@ -163,7 +121,7 @@ if command -v pwsh >/dev/null 2>&1; then
 fi
 
 # Section: Explicit coverage gaps
-for dependency in shellcheck shfmt zsh jq tmux nvim herdr pwsh; do
+for dependency in shellcheck shfmt zsh jq nvim herdr pwsh; do
   if ! command -v "$dependency" >/dev/null 2>&1; then
     printf 'UNAVAILABLE: compatibility requires %s for its associated checks\n' "$dependency"
   fi

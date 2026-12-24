@@ -109,6 +109,18 @@ for _, triple in ipairs({ 'aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64
     'Alt triple-click must select a semantic zone')
   assert(config.hyperlink_rules[1].regex == 'default', 'custom links must extend the default rules')
 
+  -- ripgrep shares WezTerm's Rust regex syntax, so it can check the real link pattern.
+  if vim.fn.executable('rg') == 1 then
+    local pattern
+    for _, rule in ipairs(config.hyperlink_rules) do
+      if rule.format == 'dotfiles-edit:$0' then pattern = rule.regex end
+    end
+    local matches = vim.fn.systemlist({ 'rg', '--no-config', '-o', assert(pattern) },
+      'at src/a-b.lua:42:7, ./x.py:9: error, plain.lua, 12:30, 127.0.0.1:8080 and README.md:1')
+    assert(vim.deep_equal(matches, { 'src/a-b.lua:42:7', 'x.py:9', 'README.md:1' }) or
+      vim.deep_equal(matches, { 'src/a-b.lua:42:7', './x.py:9', 'README.md:1' }), vim.inspect(matches))
+  end
+
   -- Clicked file:line links open Neovim in a new tab of the same domain and directory.
   local open_uri = assert(callbacks['open-uri'])
   local spawned, typed

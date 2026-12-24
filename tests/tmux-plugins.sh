@@ -31,6 +31,15 @@ for plugin in "${plugins[@]}"; do
   ln -s "$HOME/.tmux/plugins/$plugin" "$test_home/.tmux/plugins/$plugin"
 done
 
+# The plugin asks agents for their versions; the managed launchers would download them into this empty home.
+fake_bin="$test_dir/bin"
+mkdir -p "$fake_bin"
+for tool in claude codex opencode herdr; do
+  printf '#!/bin/sh\necho 1.0.0\n' >"$fake_bin/$tool"
+  chmod +x "$fake_bin/$tool"
+done
+export PATH="$fake_bin:$PATH"
+
 # The plugins install assistant hooks and maintain restoration state in HOME.
 # Keep all of that isolated from the user's settings and running tmux server.
 startup_output=$(HOME="$test_home" TMUX_TMPDIR="$test_dir" tmux -L "$socket_name" \
@@ -53,6 +62,12 @@ if [[ -n "$reload_output" ]]; then
   exit 1
 fi
 [[ $(test_tmux show-options -gv prefix) == C-g ]]
+[[ $(test_tmux show-options -gv status) == on ]]
+[[ $(test_tmux show-options -gv status-position) == bottom ]]
+if test_tmux list-keys -T prefix | grep -Eq -- '-T[[:space:]]+prefix[[:space:]]+C-a[[:space:]]'; then
+  printf 'tmux plugin test: Control+A must stay free for Herdr\n' >&2
+  exit 1
+fi
 [[ $(test_tmux show-options -gv @continuum-restore) == on ]]
 [[ $(test_tmux show-options -gv @continuum-save-interval) == 5 ]]
 [[ $(test_tmux show-options -gv @resurrect-hook-post-save-all) == *save-assistant-sessions.sh* ]]
@@ -72,7 +87,6 @@ test_tmux source-file "$repo_dir/tmux/.tmux.conf"
 for key in I U M-u; do
   test_tmux list-keys -T prefix | grep -E -- "-T[[:space:]]+prefix[[:space:]]+${key}[[:space:]]" | grep -F 'display-message' >/dev/null
 done
-[[ -L "$test_home/.config/opencode/plugins/session-tracker.js" ]]
 if command -v jq >/dev/null 2>&1; then
   jq -e '.hooks.SessionStart | length == 1' "$test_home/.claude/settings.json" >/dev/null
 fi

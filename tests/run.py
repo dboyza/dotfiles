@@ -26,6 +26,8 @@ def main():
         ('WSL clipboard', ['bash', 'tests/wsl-clipboard.sh']),
         ('clipboard routing', ['bash', 'tests/clipboard.sh']),
         ('tmux plugins', ['bash', 'tests/tmux-plugins.sh']),
+        ('Zsh session', ['python3', '-B', 'tests/zsh-session.py']),
+        ('palette generation', ['python3', '-B', 'tests/palette.py']),
         ('Claude status line', ['bash', 'tests/claude-statusline.sh']),
         ('keyboard PTY routing', ['python3', '-B', 'tests/keyboard-routing.py']),
         ('configuration compatibility', ['bash', 'tests/compatibility.sh']),
