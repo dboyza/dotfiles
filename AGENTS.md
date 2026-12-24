@@ -14,7 +14,6 @@ Sections:
 - [WezTerm and floating tabs](#wezterm-and-floating-tabs)
 - [Shell, clipboard, and multiplexers](#shell-clipboard-and-multiplexers)
 - [Neovim](#neovim)
-- [Adrafinil activity polling](#adrafinil-activity-polling)
 - [Verification and documentation](#verification-and-documentation)
 
 ## Maintenance and readability
@@ -166,6 +165,8 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 
 - Build missing Strafe apps from the checksum-pinned source in `nix/macos-apps.json`, using the native Apple toolchain and host architecture.
   Preserve existing bundles and leave Accessibility authorization interactive.
+
+- Leave Adrafinil on its own agent hooks; do not reintroduce the retired polling LaunchAgent.
 
 - Install macOS Python 3.11–3.14 with user-owned uv runtimes during activation, without upgrades or executable-link replacement.
   Homebrew remains the default Python owner; do not add a duplicate Python.org installer.
@@ -346,18 +347,6 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 
 - Use Snacks indent guides with animation disabled and theme-coordinated guide colors in Neovim.
   Keep macOS held-key repeat preferences in `nix/darwin.nix`; these affect all applications, not only Neovim.
-
-## Adrafinil activity polling
-
-- Keep the optional macOS Adrafinil fallback in `scripts/adrafinil-agent-poll.py` activity-scoped, with a 60-second LaunchAgent interval and expiring, separately named holds.
-  Use Codex's active-turn power assertion and Claude's live busy status, never process presence alone.
-  Add fallback holds only for tool/PID pairs without native coverage, including Codex clients connected to a held service through verified Unix socket endpoints.
-  Remove redundant fallback holds after rechecking that native coverage remains present.
-  Clean up dead native agent holds too; a shared Codex app-server PID is not proof that its individual sessions are active.
-  Check process birth times and session lifecycle metadata, then recheck each hold immediately before releasing stale hooks; preserve manual holds and unknown activity.
-  Absence from one Codex index is not proof of a dead session.
-  Serialize polls and keep failed or incomplete observations from removing native protection.
-  Exercise the command-line workflow with `tests/adrafinil-agent-poll-e2e.py` in its isolated home before installing changes.
 
 ## Verification and documentation
 

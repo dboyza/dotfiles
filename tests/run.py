@@ -16,8 +16,6 @@ def main():
     # Section: Suite selection
     suites = [
         ('macOS app installer', ['python3', '-B', 'tests/macos-apps.py']),
-        ('activity decisions', ['python3', '-B', 'tests/adrafinil-agent-poll.py']),
-        ('activity CLI workflow', ['python3', '-B', 'tests/adrafinil-agent-poll-e2e.py']),
         ('managed tools', ['node', '--test', 'tests/tool-updates.test.mjs', 'tests/tool-native.test.mjs']),
         ('Herdr plugins', ['node', '--test', 'tests/herdr-plugins.test.mjs']),
         ('runner reporting', ['python3', '-B', 'tests/check-runner.py']),

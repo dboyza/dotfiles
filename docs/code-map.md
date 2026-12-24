@@ -14,7 +14,6 @@ Tiny files and configuration tables use their existing structure instead of arti
 | Missing macOS desktop apps | `nix/macos-apps.json`, `scripts/install-macos-apps.py` | `tests/macos-apps.py` |
 | Tool downloads, verification, updates, launch | `scripts/managed-tools.json`, `scripts/dotfiles-tool.mjs`, thin per-tool launchers | `tests/tool-{native,updates}.test.mjs` |
 | Windows host installation | `scripts/install-windows-{fonts,tools,wezterm}.ps1` | `tests/windows.ps1` on PowerShell |
-| Activity-only sleep protection | `scripts/adrafinil-agent-poll.py` | `tests/adrafinil-agent-poll.py`, `tests/adrafinil-agent-poll-e2e.py` |
 | Terminal appearance, keys, window sizing | `wezterm/.wezterm.lua`, `wezterm/config/{appearance,keys,geometry,platform}.lua` | `tests/compatibility.sh`, `tests/check-verdicts.sh` |
 | Floating tabs and native fallback | `wezterm/config/{tabs,protocol}.lua`, `wezterm/floating-tabs/{main.swift,windows.cs}` | `tests/wezterm-floating-tabs.sh`, Windows `.ps1` counterpart |
 | Editor settings, mappings, plugins | `nvim/init.lua`, `nvim/lua/config/`, `nvim/lua/plugins/` | `tests/compatibility.sh`, `tests/keyboard-routing.py` |
