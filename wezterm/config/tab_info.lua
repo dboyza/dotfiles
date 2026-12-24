@@ -26,7 +26,8 @@ return function(wezterm, protocol, platform)
 
   -- Columns alone cannot bound bytes (zero-width marks, emoji sequences), and oversized hints invalidate snapshots.
   local function clean(text, columns, bytes)
-    text = wezterm.truncate_right(((text or ''):gsub('%c', '')), columns)
+    -- Name the ASCII control bytes: on macOS '%c' also matches bytes inside UTF-8 characters.
+    text = wezterm.truncate_right(((text or ''):gsub('[%z\1-\31\127]', '')), columns)
     while #text > bytes do text = text:sub(1, utf8.offset(text, -1) - 1) end
     return text ~= '' and text or nil
   end
