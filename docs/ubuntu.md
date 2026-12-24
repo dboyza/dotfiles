@@ -45,7 +45,6 @@ Run every command in this guide from the Ubuntu terminal.
 
    ```sh
    wezterm --version
-   pi --version
    nvim --version
    tmux -V
    zsh --version

@@ -43,17 +43,17 @@ test('first launch installs once; unchanged releases reuse the existing executab
 test('failed and offline updates preserve the working release; successful updates retain the previous directory', async t => {
   const root = fixture(t);
   const options = { root, latest, install, log };
-  const first = await ensureInstallation('pi', options);
-  const offline = await ensureInstallation('pi', { ...options, latest: async () => { throw new Error('offline'); } });
+  const first = await ensureInstallation('opencode', options);
+  const offline = await ensureInstallation('opencode', { ...options, latest: async () => { throw new Error('offline'); } });
   assert.deepEqual(offline, first);
   const next = async () => ({ version: '2.0.0' });
-  const failed = await ensureInstallation('pi', {
+  const failed = await ensureInstallation('opencode', {
     ...options, latest: next,
     install: async (...args) => { await install(...args); throw new Error('interrupted download'); },
   });
   assert.deepEqual(failed, first);
   assert.equal(fs.readdirSync(first.directory).filter(name => name.startsWith('2.0.0-')).length, 0);
-  const second = await ensureInstallation('pi', { ...options, latest: next });
+  const second = await ensureInstallation('opencode', { ...options, latest: next });
   const state = JSON.parse(fs.readFileSync(path.join(first.directory, 'current.json')));
   assert.deepEqual(state.previous, first.release);
   assert.equal(second.release.version, '2.0.0');
@@ -107,15 +107,15 @@ test('busy update uses installed version, stale update lock recovers, and bypass
 
 test('first installation fails clearly offline and rejects unknown tool names', async t => {
   const root = fixture(t);
-  await assert.rejects(ensureInstallation('pi', { root, update: false }), /has not been installed/);
+  await assert.rejects(ensureInstallation('opencode', { root, update: false }), /has not been installed/);
   await assert.rejects(ensureInstallation('../other', { root }), /Unknown managed tool/);
-  await assert.rejects(ensureInstallation('pi', {
+  await assert.rejects(ensureInstallation('opencode', {
     root, latest: async () => { throw new Error('offline'); }, log,
   }), /offline/);
 });
 
 // Section: Launcher argument and environment preservation
-for (const tool of ['codex', 'claude', 'pi', 'opencode', 'herdr']) test(`${tool} launcher preserves arguments, working directory, environment and exit status`, async t => {
+for (const tool of ['codex', 'claude', 'opencode', 'herdr']) test(`${tool} launcher preserves arguments, working directory, environment and exit status`, async t => {
   const base = fixture(t);
   const root = path.join(base, 'dotfiles', 'tools');
   await ensureInstallation(tool, { root, latest, install, log });

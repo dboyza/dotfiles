@@ -48,7 +48,7 @@ Leave the computer awake until the script prints `Bootstrap complete`.
 The shared environment includes:
 
 - Git, Zsh, tmux, Neovim, Starship, and Herdr.
-- Pi, Codex, Claude Code, and opencode.
+- Codex, Claude Code, and opencode.
 - ripgrep, fzf, bat, btop, jq, tree, curl, wget, DNS tools, and direnv.
 - Node.js, uv, pre-commit, Make, ShellCheck, and shfmt.
 - kubectl and Terraform.
@@ -61,15 +61,11 @@ Linux desktop installations receive WezTerm, GCC, and common X11 and Wayland cli
 WSL receives Windows WezTerm, a Windows font installation, and UTF-8-safe Windows clipboard helpers.
 macOS receives WezTerm through Homebrew and system integration through nix-darwin.
 
-Pi uses factory defaults without custom extensions, model overrides, or themes from this repository.
-Its settings declare pinned web-access, Codex fast-mode, and OpenAI server-compaction packages.
-The server-compaction extension is experimental and sends relevant compaction and continuity data to OpenAI.
-
 ## Common Workflows
 
 Application configs are symlinked to this checkout.
 Edit the files here, then reload the affected application; no bootstrap is needed for ordinary config changes.
-Open a new Zsh session, restart Neovim or Pi, or run `tmux source-file ~/.tmux.conf` for those tools.
+Open a new Zsh session, restart Neovim, or run `tmux source-file ~/.tmux.conf` for those tools.
 WezTerm normally reloads configuration automatically.
 Windows WezTerm uses a small loader pointing at the checkout instead of a copied config.
 
@@ -82,18 +78,18 @@ tmux provides persistent terminal sessions; Herdr organizes agent workspaces wit
 
 Keep this checkout at the same path.
 Run bootstrap after moving it, adding managed paths, or changing Nix packages or system settings.
-Pi can write settings and Lazy can update `nvim/lazy-lock.json` directly in the checkout, so review those changes before committing.
+Lazy can update `nvim/lazy-lock.json` directly in the checkout, so review its changes before committing.
 
-Codex, Pi, opencode, and Herdr check for the latest release whenever you launch them on macOS, Linux, WSL, and native Windows.
+Codex, opencode, and Herdr check for the latest release whenever you launch them on macOS, Linux, WSL, and native Windows.
 The first launch installs the tool; later launches update it before starting your session.
 Claude Code also installs on first launch, but then stays on that version until you run `node scripts/dotfiles-tool.mjs --update-only claude`.
-All five use checksum-verified standalone releases from their official publishers, with complete runtime bundles preserved.
+All four use checksum-verified standalone releases from their official publishers, with complete runtime bundles preserved.
 The update launchers still require Node.js; installing or updating the applications no longer invokes npm.
 Updates use writable, versioned installations under `${XDG_DATA_HOME:-~/.local/share}/dotfiles/tools` on macOS and Linux or `%LOCALAPPDATA%/dotfiles/tools` on Windows, separate from the Nix store.
 If a check or update fails, the launcher starts the installed version, and simultaneous launches share an update lock.
 Use `DOTFILES_TOOL_UPDATE=0 codex` to skip the update check for a launch; the same variable works with every tool.
 The bypass requires a previously installed version.
-To install or update without starting a session, run `node scripts/dotfiles-tool.mjs --update-only codex` from the checkout, substituting any of the five tool names.
+To install or update without starting a session, run `node scripts/dotfiles-tool.mjs --update-only codex` from the checkout, substituting any of the four tool names.
 
 Homebrew provides the remaining macOS command-line tools, including Node.js, from `nix/homebrew.nix`.
 Bootstrap installs missing Brew packages without upgrading existing ones.
@@ -141,7 +137,6 @@ Use the [code map and editing guide](docs/code-map.md) to locate behavior, under
 | `nix/homebrew.nix` | Declares macOS command-line dependencies and the font cask. |
 | `scripts/dotfiles-tool.mjs` | Installs, updates, and launches agent tools. |
 | `agents/` | Stores shared coding-agent instructions and skills. |
-| `pi/` | Stores the active Pi settings and their guide. |
 | `claude/` | Stores the Claude Code status line script. |
 | `herdr/`, `nvim/`, `starship/`, `tmux/`, `wezterm/`, `zsh/` | Store application configuration. |
 | `scripts/` | Contains shared clipboard dispatch, WSL transport, and Windows integration helpers. |
@@ -164,7 +159,6 @@ Run `./bootstrap.sh --check` before activating configuration changes.
 
 This repository manages intentional packages and configuration, not personal data or machine state.
 It does not copy SSH keys, cloud credentials, browser profiles, project files, Apple ID data, or other secrets.
-Pi authentication, trust decisions, package state, and session transcripts under `~/.pi/agent` remain untracked.
 Store personal data and secrets in a separate encrypted backup.
 
 ## License

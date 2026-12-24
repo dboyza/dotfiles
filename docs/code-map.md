@@ -21,7 +21,6 @@ Tiny files and configuration tables use their existing structure instead of arti
 | Clipboard selection and UTF-8 transport | `scripts/dotfiles-clipboard`, `scripts/win-{copy,paste}` | `tests/clipboard.sh`, `tests/wsl-clipboard.sh` |
 | Shell, prompt, multiplexers | `zsh/`, `starship/starship.toml`, `tmux/.tmux.conf`, `herdr/*.toml` | `tests/compatibility.sh`, `tests/tmux-plugins.sh`, `tests/keyboard-routing.py` |
 | Reviewr installation | `scripts/install-herdr-plugins.mjs`, `herdr/reviewr.toml` | `tests/herdr-plugins.test.mjs`, `tests/bootstrap-latest.sh` |
-| Active Pi settings | `pi/settings.json`, `pi/DEFAULTS.md` | Launch Pi and review the settings it writes |
 | Claude Code status line | `claude/statusline.sh`, linked to `~/.claude/statusline.sh` | `tests/claude-statusline.sh` |
 | Agent instructions and authored skills | Root `AGENTS.md` for this repo; `agents/global/AGENTS.md` for shared policy; `agents/skills/` for skills | Review deployed links and the skill's own instructions |
 | Test selection and pass/fail reporting | `tests/run.py`, `tests/run-lua.lua`, `scripts/lib/check-wezterm.lua` | `tests/check-runner.py`, `tests/check-verdicts.sh` |
@@ -39,7 +38,6 @@ JSON stays valid JSON, with editing guidance here instead of invented comment fi
 | `scripts/managed-tools.json` | Launcher-name keys with optional `github` release owner/repository; empty objects select publisher-specific discovery; adding a tool also requires its thin launcher and release logic. |
 | `nix/macos-apps.json` | `bundle` and `id` identify apps; select a `cask`, `app_store_id`, or direct `url` with `sha256`; direct sources may add `minimum_macos`, `source_directory`, and `build`; preserve install-only behavior and run installer tests. |
 | `tests/fixtures/floating-tabs.json` | Named snapshot/request inputs and expected validity; update consumers together and run the Lua, Swift, and native Windows checks. |
-| `pi/settings.json` | Runtime preferences for theme, provider/model, thinking level, and packages; review Pi-written changes before committing and exclude credentials and sessions. |
 
 ## Generated and externally managed files
 

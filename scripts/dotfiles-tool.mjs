@@ -69,9 +69,6 @@ export function standaloneAsset(tool, { platform, arch, musl = false }) {
     const osName = { darwin: 'apple-darwin', linux: 'unknown-linux-musl', win32: 'pc-windows-msvc' }[platform];
     return `codex-package-${cpu}-${osName}.tar.gz`;
   }
-  if (tool === 'pi' && platform === 'linux' && musl) {
-    throw new Error('Pi standalone releases require glibc on Linux');
-  }
   const osName = platform === 'win32' ? 'windows' : platform;
   // Baseline x64 builds also run on CPUs without AVX2.
   const baseline = tool === 'opencode' && arch === 'x64' ? '-baseline' : '';
@@ -197,18 +194,6 @@ export async function installRelease(tool, release, directory) {
       if (platform === 'linux') companions.push('codex-resources/bwrap');
       if (platform === 'win32') companions.push('codex-resources/codex-command-runner.exe', 'codex-resources/codex-windows-sandbox-setup.exe');
       for (const companion of companions) requireFile(directory, companion);
-    } else if (tool === 'pi') {
-      const base = platform === 'win32' ? '' : 'pi/';
-      executable = `${base}pi${suffix}`;
-      for (const companion of ['package.json', 'photon_rs_bg.wasm', 'theme/dark.json', 'theme/light.json', 'export-html/template.html']) {
-        requireFile(directory, base + companion);
-      }
-      const metadata = JSON.parse(fs.readFileSync(path.join(directory, base, 'package.json'), 'utf8'));
-      if (metadata.version !== release.version) throw new Error('Pi package version does not match the release');
-      const nativeDirectory = `${base}native/${platform}/prebuilds/${platform}-${release.arch}/`;
-      if (!entries.some(entry => entry.startsWith(nativeDirectory) && entry.endsWith('.node'))) {
-        throw new Error('Pi archive is missing its native platform helper');
-      }
     } else if (tool === 'herdr') {
       executable = entries.find(entry => /(^|\/)herdr\.exe$/.test(entry));
       if (!executable) throw new Error('Herdr archive has no executable');
@@ -230,7 +215,6 @@ function toolEnvironment(tool) {
     // The launcher owns updates and version selection, including bypass mode.
     ...(tool === 'claude' ? { DISABLE_UPDATES: '1', DISABLE_AUTOUPDATER: '1' } : {}),
     ...(tool === 'opencode' ? { OPENCODE_DISABLE_AUTOUPDATE: 'true' } : {}),
-    ...(tool === 'pi' ? { PI_SKIP_VERSION_CHECK: '1' } : {}),
   };
 }
 

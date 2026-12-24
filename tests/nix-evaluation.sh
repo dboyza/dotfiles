@@ -57,7 +57,7 @@ casks = {x["name"] for x in config["casks"]}
 brews = {x["name"] for x in config["brews"]}
 assert "font-jetbrains-mono-nerd-font" in casks
 assert {"mas", "neovim", "node"} <= brews
-assert not {"codex", "claude-code", "pi-coding-agent", "herdr", "opencode"} & (brews | casks)
+assert not {"codex", "claude-code", "herdr", "opencode"} & (brews | casks)
 assert not config["onActivation"]["upgrade"]
 assert any(t["name"] == "hashicorp/tap" and t["trusted"] for t in config["taps"])
 '

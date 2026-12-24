@@ -131,10 +131,8 @@ in
     ".codex/AGENTS.md" = live "agents/global/AGENTS.md";
     ".claude/CLAUDE.md" = live "agents/global/AGENTS.md";
     ".config/opencode/AGENTS.md" = live "agents/global/AGENTS.md";
-    ".pi/agent/AGENTS.md" = live "agents/global/AGENTS.md";
     ".agents/skills" = live "agents/skills";
 
-    ".pi/agent/settings.json" = live "pi/settings.json";
     ".claude/statusline.sh" = live "claude/statusline.sh";
 
     ".tmux/plugins/tmux-resurrect" = managed inputs.tmux-resurrect;

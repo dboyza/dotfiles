@@ -24,8 +24,7 @@ cat >"$test_dir/targets" <<'EOF'
 .zshrc
 .tmux.conf
 .wezterm.lua
-.pi/agent/settings.json
-.pi/agent/models.json
+.config/opencode/AGENTS.md
 .config/example app/config
 EOF
 export BOOTSTRAP_TEST_TARGETS="$test_dir/targets"
@@ -82,8 +81,6 @@ while IFS= read -r target; do
   mkdir -p "$(dirname "$target")"
   ln -sfn "/nix/store/bootstrap-test-$(basename "$target")" "$target"
 done <"$BOOTSTRAP_TEST_TARGETS"
-
-ln -sfn "$DOTFILES_REPO/pi/settings.json" "$HOME/.pi/agent/settings.json"
 EOF
 
 cat >"$fake_bin/sudo" <<'EOF'
@@ -93,12 +90,6 @@ if [[ ${1:-} == -H ]]; then
   shift
 fi
 exec "$@"
-EOF
-
-cat >"$fake_bin/pi" <<'EOF'
-#!/usr/bin/env bash
-printf 'bootstrap test: bootstrap must not launch Pi or update its installation\n' >&2
-exit 1
 EOF
 
 cat >"$fake_bin/tmux" <<'EOF'
@@ -183,9 +174,9 @@ export BOOTSTRAP_TEST_ROOT_HOME="$test_dir/root"
 export PATH="$fake_bin:$PATH"
 export USER=test
 
-mkdir -p "$HOME/.pi/agent/prompts"
-printf 'keep this prompt\n' >"$HOME/.pi/agent/prompts/custom.md"
-printf '{"original":true}\n' >"$HOME/.pi/agent/models.json"
+mkdir -p "$HOME/.config/opencode"
+printf 'keep this file\n' >"$HOME/.config/opencode/custom.md"
+printf 'original instructions\n' >"$HOME/.config/opencode/AGENTS.md"
 mkdir -p "$HOME/.config/example app"
 printf 'original example\n' >"$HOME/.config/example app/config"
 
@@ -195,7 +186,7 @@ if BOOTSTRAP_TEST_FAIL_INVENTORY=1 "$repo_dir/bootstrap.sh" >/dev/null 2>&1; the
   exit 1
 fi
 test ! -e "$BOOTSTRAP_TEST_ACTIVATED"
-test ! -L "$HOME/.pi/agent/models.json"
+test ! -L "$HOME/.config/opencode/AGENTS.md"
 grep -Fq 'original example' "$HOME/.config/example app/config"
 
 "$repo_dir/bootstrap.sh" >/dev/null
@@ -208,9 +199,9 @@ if grep -Fq -- '--all-systems' "$BOOTSTRAP_TEST_NIX_LOG"; then
 fi
 test -e "$BOOTSTRAP_TEST_ACTIVATED"
 test -e "$BOOTSTRAP_TEST_REVIEWR"
-grep -Fq 'keep this prompt' "$HOME/.pi/agent/prompts/custom.md"
-grep -Fq '"original":true' "$HOME"/.pi/agent/models.json.backup.*
-test -L "$HOME/.pi/agent/models.json"
+grep -Fq 'keep this file' "$HOME/.config/opencode/custom.md"
+grep -Fq 'original instructions' "$HOME"/.config/opencode/AGENTS.md.backup.*
+test -L "$HOME/.config/opencode/AGENTS.md"
 test -L "$HOME/.config/example app/config"
 grep -Fq 'original example' "$HOME/.config/example app/"config.backup.*
 grep -Fq 'homeConfigurations.linux-x86_64.config.home.file' "$BOOTSTRAP_TEST_NIX_LOG"

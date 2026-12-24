@@ -18,7 +18,7 @@ These prefixes select the layer you want to control, even when the applications 
 
 WezTerm's prefix waits 1.5 seconds for an action.
 `Control+Space` reaches the application for completion; if macOS assigns it to input-source switching, change that shortcut in System Settings or use Neovim's automatic completion and `Tab`.
-Within tmux, press `Control+G` twice to send one `Control+G` to the application, including Pi's external-editor action.
+Within tmux, press `Control+G` twice to send one `Control+G` to the application.
 Use Home instead of relying on shell `Control+A` while inside Herdr.
 
 | After the multiplexer prefix | WezTerm | tmux | Herdr |
@@ -88,7 +88,6 @@ With no terminal selection, `Control+Shift+C` sends the Zsh selection-copy event
 `Command+C` copies the terminal selection; use `Space y` to copy a Neovim selection and `Space p` to paste within Neovim.
 Plain `Control+C` remains available to interrupt applications.
 Text and copied file paths use normal terminal paste; the macOS image-only path preserves the application's screenshot handler.
-Pi's native Windows/WSL image-paste fallback is `Alt+V`.
 
 macOS Mission Control and Spaces must release `Control+Arrow`; the managed system configuration disables only those conflicting shortcuts.
 Apply changed macOS system settings through bootstrap, or disable the corresponding shortcuts manually as described in the [macOS guide](macos.md#use-and-update).
@@ -109,8 +108,7 @@ Insert-mode completion keeps its own `Control+K` signature-help binding.
 `Control+/` toggles the project terminal, with `Control+_` supported for legacy terminal encoding and `Space ft` as the portable Normal-mode fallback.
 Press `Esc Esc` to leave Terminal mode before using Normal-mode shortcuts.
 
-WezTerm passes `Control+Shift+P`, `Control+Shift+F`, `Control+Shift+Up/Down`, and `Control+-` to foreground applications so Pi can use its model, transcript, and undo bindings.
-On Windows/WSL, Pi additionally provides platform-specific alternatives such as `Alt+P`, `Control+F`, and `Alt+Z` on WSL or `Control+Z` on Windows.
+WezTerm passes `Control+Shift+P`, `Control+Shift+F`, `Control+Shift+Up/Down`, and `Control+-` to foreground applications so agents can use their own bindings.
 This repository does not replace agent applications' keymaps.
 Use each application's shortcut help for its current model-specific, mode-specific, or extension-provided actions.
 

@@ -72,7 +72,6 @@ Windows PowerShell and the Ubuntu terminal are different environments, so each s
 
    ```sh
    printf 'WSL is ready\n'
-   pi --version
    nvim --version
    tmux -V
    zsh --version
@@ -81,7 +80,7 @@ Windows PowerShell and the Ubuntu terminal are different environments, so each s
 ## Use and update
 
 Edit application configuration directly in the checkout, then reload the application.
-Codex, Pi, opencode, and Herdr update when launched.
+Codex, opencode, and Herdr update when launched.
 Bootstrap is needed for other Nix packages, system settings, new managed paths, or a moved checkout.
 
 Open WezTerm from the Windows Start menu and run Linux commands in the Ubuntu session.
@@ -110,8 +109,8 @@ See [operations](operations.md) for non-mutating checks, testing, and recovery.
 
 ## Optional native Windows agent tools
 
-WSL already receives all five launchers through bootstrap.
-To also run Codex, Claude Code, Pi, opencode, and Herdr directly in Windows, install separate native launchers.
+WSL already receives all four launchers through bootstrap.
+To also run Codex, Claude Code, opencode, and Herdr directly in Windows, install separate native launchers.
 This does not install the complete Nix-managed environment or copy WSL credentials and configuration.
 
 In a regular Windows PowerShell window, install Node.js LTS for the update launchers:
@@ -127,10 +126,10 @@ Reopen PowerShell, enter the repository directory, and run:
 ```
 
 The installer requires Node.js 22.19 or newer and the `tar.exe` archive tool included with Windows 11.
-The applications use standalone release archives; npm is only needed for separate workflows such as installing Pi extension packages.
+The applications use standalone release archives and do not need npm.
 It adds launchers to `%USERPROFILE%\.local\bin`, preserves existing unmanaged launchers in backups, and adds the directory to your user PATH.
 Keep the checkout at the same location, or rerun the installer after moving it.
-Reopen your terminal, then launch `codex`, `claude`, `pi`, `opencode`, or `herdr`.
+Reopen your terminal, then launch `codex`, `claude`, `opencode`, or `herdr`.
 Each command installs or updates its native application before starting it.
 Native installations live under `%LOCALAPPDATA%\dotfiles\tools` and are independent of WSL installations.
 

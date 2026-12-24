@@ -14,7 +14,6 @@ Sections:
 - [WezTerm and floating tabs](#wezterm-and-floating-tabs)
 - [Shell, clipboard, and multiplexers](#shell-clipboard-and-multiplexers)
 - [Neovim](#neovim)
-- [Pi](#pi)
 - [Adrafinil activity polling](#adrafinil-activity-polling)
 - [Verification and documentation](#verification-and-documentation)
 
@@ -36,8 +35,7 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 - Keep repository instructions in this single root `AGENTS.md`, organized by responsibility; do not reintroduce component instruction files.
   Keep root `CLAUDE.md` importing `@AGENTS.md` and preserve any Claude-specific guidance.
 
-- Store shared global agent instructions in `agents/global/AGENTS.md`, and ensure global Codex, Claude, opencode, and Pi instruction symlinks target that file rather than this one.
-  Pi's global instruction path is `~/.pi/agent/AGENTS.md`, not `~/.pi/AGENTS.md`.
+- Store shared global agent instructions in `agents/global/AGENTS.md`, and ensure global Codex, Claude, and opencode instruction symlinks target that file rather than this one.
 
 - Keep observation, pure decisions, and mutation separate in stateful logic.
   Use named timing constants with units and preserve unknown activity as distinct from idle.
@@ -117,23 +115,23 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 - Keep managed tool names and GitHub release owners in `scripts/managed-tools.json`, consumed by JavaScript, Nix, and PowerShell.
   Preserve thin launchers and verify deployment against this inventory.
 
-- On macOS, Linux, WSL, and native Windows, keep Codex, Claude Code, Pi, opencode, and Herdr on the shared `scripts/dotfiles-tool.mjs` launcher with writable, versioned installations outside the Nix store.
+- On macOS, Linux, WSL, and native Windows, keep Codex, Claude Code, opencode, and Herdr on the shared `scripts/dotfiles-tool.mjs` launcher with writable, versioned installations outside the Nix store.
   On Linux, Nix manages the launchers, Node.js, ripgrep, and bubblewrap; package updates happen at launch, except Claude Code.
   Launch the installed Claude Code release without an update check; upgrade it only through `--update-only claude`.
   Preserve offline fallback, serialized updates, and the `DOTFILES_TOOL_UPDATE=0` bypass.
-  Install official standalone releases for all five tools, using GitHub asset SHA-256 digests for Codex, Pi, and opencode and publisher manifests for Claude Code and Herdr.
-  Preserve complete Codex and Pi runtime bundles and Herdr's ConPTY runtime on Windows; reject archive links and unsafe paths before extraction.
+  Install official standalone releases for all four tools, using GitHub asset SHA-256 digests for Codex and opencode and publisher manifests for Claude Code and Herdr.
+  Preserve Codex's complete runtime bundle and Herdr's ConPTY runtime on Windows; reject archive links and unsafe paths before extraction.
   Track the selected archive in installation state so old npm installs migrate even when the version is unchanged.
   Keep Node.js for the launchers and npm for extension or development workflows, without using npm to install the applications.
-  Disable Claude Code and opencode self-updates and Pi's version check only in managed child processes so the launcher owns version selection.
+  Disable Claude Code and opencode self-updates only in managed child processes so the launcher owns version selection.
   Put `~/.local/bin` ahead of Homebrew and Nix package paths after shell initialization so old installs cannot shadow managed launchers.
   On native Windows, back up same-name executables and PowerShell scripts before installing `.cmd` launchers so command precedence cannot bypass updates.
-  Use opencode baseline builds on x64 for older CPUs; Pi standalone Linux builds require glibc.
+  Use opencode baseline builds on x64 for older CPUs.
 
 - Keep the Claude Code status line in `claude/statusline.sh`, live-linked to `~/.claude/statusline.sh`.
   Leave `~/.claude/settings.json` unmanaged because Claude Code and plugin installers rewrite it; document required settings in the operations guide instead.
 
-- Keep post-activation verification aligned with the managed links, launcher syntax, Pi settings, tmux prefix, WezTerm configuration, and macOS symbolic hotkeys.
+- Keep post-activation verification aligned with the managed links, launcher syntax, tmux prefix, WezTerm configuration, and macOS symbolic hotkeys.
 
 ## Nix and macOS deployment
 
@@ -153,7 +151,7 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 
 - Install JetBrains Mono Nerd Font through Homebrew on macOS and through Home Manager on Linux so each platform has one font owner.
 
-- On macOS, Homebrew owns the remaining user command-line packages and Node.js; keep Codex, Claude Code, Pi, opencode, and Herdr out of its package lists.
+- On macOS, Homebrew owns the remaining user command-line packages and Node.js; keep Codex, Claude Code, opencode, and Herdr out of its package lists.
   The exception is inv, the macOS-only install inventory, which Home Manager builds from the `inv` flake input (`github:dboyza/inv`) on Darwin only.
   Keep Homebrew activation install-only with no cleanup, resolve paths from `homebrew.prefix`, and use Brew's `mas` for App Store installation.
   Declare HashiCorp's Terraform tap as trusted for Homebrew 6 activation; do not disable tap-trust checks globally.
@@ -348,27 +346,6 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 
 - Use Snacks indent guides with animation disabled and theme-coordinated guide colors in Neovim.
   Keep macOS held-key repeat preferences in `nix/darwin.nix`; these affect all applications, not only Neovim.
-
-## Pi
-
-- Keep reproducible, non-secret Pi configuration in `pi/` and symlink its `settings.json` directly into the checkout.
-  Pi may write runtime settings into that file; review these changes before committing.
-  Never track Pi authentication, trust decisions, package state, or session transcripts.
-
-- Treat `pi/settings.json` as the active configuration; inspect its current values before describing defaults, packages, or model choices.
-  Earlier factory-reset descriptions are historical and do not override application-written preferences or later user choices.
-  Preserve credentials, sessions, and shared instructions during resets.
-
-- Pi updates independently, so treat extension compatibility as a runtime check rather than pinning the whole application.
-
-- When adding or updating third-party Pi packages, pin them to immutable npm versions or Git commits in `pi/settings.json`.
-  Existing package entries are not evidence that their versions or compatibility have been reviewed.
-
-- The retired Pi footer, scrolling, title, theme, model, and computer-use customizations are deleted; commit `c4f5643` is the last one with `pi/archive/`.
-  Restore them only on explicit request, recheck them against the current Pi runtime, and never patch installed packages instead.
-
-- Before changing third-party Pi package pins, review published artifacts and runtime dependencies, and keep npm lifecycle scripts disabled through Pi's `npmCommand` configuration.
-  Restore its production-only and legacy-peer flags before installing packages so configured Git installs do not pull development dependencies or duplicate Pi runtimes.
 
 ## Adrafinil activity polling
 

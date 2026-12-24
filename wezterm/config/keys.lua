@@ -99,7 +99,7 @@ return function(wezterm, config, platform)
   bind('PageDown', 'CTRL', scroll_or_send_key('PageDown', 'CTRL', act.ScrollByLine(1)))
 
   -- Section: Chords passed through to applications
-  -- Neovim and Pi use these; WezTerm's defaults would otherwise consume several of them.
+  -- Neovim and agent applications use these; WezTerm's defaults would otherwise consume several of them.
   for _, direction in ipairs({ 'UpArrow', 'DownArrow', 'LeftArrow', 'RightArrow' }) do
     bind(direction, 'CTRL', send(direction, 'CTRL'))
     bind(direction, 'CTRL|SHIFT', send(direction, 'CTRL|SHIFT'))

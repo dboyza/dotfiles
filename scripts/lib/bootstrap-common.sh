@@ -156,17 +156,6 @@ verify_managed_links() {
   ((missing == 0))
 }
 
-verify_pi_configuration() {
-  if [[ ! -f "$HOME/.pi/agent/settings.json" ]]; then
-    printf 'bootstrap: Pi settings.json is missing\n' >&2
-    return 1
-  fi
-  if ! jq empty "$HOME/.pi/agent/settings.json" >/dev/null 2>&1; then
-    printf 'bootstrap: Pi settings.json contains invalid JSON\n' >&2
-    return 1
-  fi
-}
-
 verify_tmux_configuration() (
   local prefix socket_name tmux_tmp
   tmux_tmp=$(mktemp -d /tmp/dotfiles-tmux-verify.XXXXXX)
@@ -218,7 +207,7 @@ build_configuration() {
 
 verify_installation() {
   local command_name missing=0
-  local expected_commands=(claude codex gh git herdr kubectl nvim node opencode pi pre-commit rg starship terraform tmux uv zsh)
+  local expected_commands=(claude codex gh git herdr kubectl nvim node opencode pre-commit rg starship terraform tmux uv zsh)
   export PATH="$HOME/.local/bin:$HOME/.nix-profile/bin:/etc/profiles/per-user/$DOTFILES_USER/bin:/run/current-system/sw/bin:$PATH"
 
   if [[ "$os" == Darwin ]]; then
@@ -240,7 +229,6 @@ verify_installation() {
   fi
 
   verify_managed_links
-  verify_pi_configuration
   node --check "$repo_dir/scripts/dotfiles-tool.mjs"
   verify_tmux_configuration
   verify_wezterm_configuration

@@ -8,7 +8,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { ensureInstallation, installRelease, latestRelease, standaloneAsset } from '../scripts/dotfiles-tool.mjs';
 
-const repositories = { codex: 'openai/codex', pi: 'earendil-works/pi', opencode: 'anomalyco/opencode' };
+const repositories = { codex: 'openai/codex', opencode: 'anomalyco/opencode' };
 const checksum = bytes => createHash('sha256').update(bytes).digest('hex');
 const log = () => {};
 
@@ -47,15 +47,6 @@ function nativeFiles(tool, platform, arch, version = '1.0.0') {
         'codex-resources/codex-windows-sandbox-setup.exe': binary,
       } : {}),
     };
-  }
-  if (tool === 'pi') {
-    const base = platform === 'win32' ? '' : 'pi/';
-    return Object.fromEntries(Object.entries({
-      [`pi${suffix}`]: binary, 'package.json': JSON.stringify({ version }),
-      'photon_rs_bg.wasm': 'wasm', 'theme/dark.json': '{}', 'theme/light.json': '{}',
-      'export-html/template.html': '<html></html>',
-      [`native/${platform}/prebuilds/${platform}-${arch}/${platform}-platform.node`]: 'native helper',
-    }).map(([name, contents]) => [base + name, contents]));
   }
   return { [`opencode${suffix}`]: binary };
 }
@@ -97,18 +88,17 @@ function unsafeArchive(name, type = '0', link = '') {
 // Section: Platform assets and complete runtime bundles
 test('standalone assets cover supported OS and CPU combinations with portable x64 builds', () => {
   const cases = [
-    ['darwin', 'arm64', ['codex-package-aarch64-apple-darwin.tar.gz', 'pi-darwin-arm64.tar.gz', 'opencode-darwin-arm64.zip']],
-    ['darwin', 'x64', ['codex-package-x86_64-apple-darwin.tar.gz', 'pi-darwin-x64.tar.gz', 'opencode-darwin-x64-baseline.zip']],
-    ['linux', 'arm64', ['codex-package-aarch64-unknown-linux-musl.tar.gz', 'pi-linux-arm64.tar.gz', 'opencode-linux-arm64.tar.gz']],
-    ['linux', 'x64', ['codex-package-x86_64-unknown-linux-musl.tar.gz', 'pi-linux-x64.tar.gz', 'opencode-linux-x64-baseline.tar.gz']],
-    ['win32', 'arm64', ['codex-package-aarch64-pc-windows-msvc.tar.gz', 'pi-windows-arm64.zip', 'opencode-windows-arm64.zip']],
-    ['win32', 'x64', ['codex-package-x86_64-pc-windows-msvc.tar.gz', 'pi-windows-x64.zip', 'opencode-windows-x64-baseline.zip']],
+    ['darwin', 'arm64', ['codex-package-aarch64-apple-darwin.tar.gz', 'opencode-darwin-arm64.zip']],
+    ['darwin', 'x64', ['codex-package-x86_64-apple-darwin.tar.gz', 'opencode-darwin-x64-baseline.zip']],
+    ['linux', 'arm64', ['codex-package-aarch64-unknown-linux-musl.tar.gz', 'opencode-linux-arm64.tar.gz']],
+    ['linux', 'x64', ['codex-package-x86_64-unknown-linux-musl.tar.gz', 'opencode-linux-x64-baseline.tar.gz']],
+    ['win32', 'arm64', ['codex-package-aarch64-pc-windows-msvc.tar.gz', 'opencode-windows-arm64.zip']],
+    ['win32', 'x64', ['codex-package-x86_64-pc-windows-msvc.tar.gz', 'opencode-windows-x64-baseline.zip']],
   ];
   for (const [platform, arch, names] of cases) {
-    ['codex', 'pi', 'opencode'].forEach((tool, index) => assert.equal(standaloneAsset(tool, { platform, arch }), names[index]));
+    ['codex', 'opencode'].forEach((tool, index) => assert.equal(standaloneAsset(tool, { platform, arch }), names[index]));
   }
   assert.equal(standaloneAsset('opencode', { platform: 'linux', arch: 'x64', musl: true }), 'opencode-linux-x64-baseline-musl.tar.gz');
-  assert.throws(() => standaloneAsset('pi', { platform: 'linux', arch: 'arm64', musl: true }), /glibc/);
   assert.throws(() => standaloneAsset('codex', { platform: 'linux', arch: 'ia32' }), /support/);
 });
 
@@ -188,8 +178,8 @@ test('native archives reject traversal, absolute paths, symlinks, hardlinks, and
   }
 });
 
-test('incomplete Codex and Pi archives are never accepted', async t => {
-  for (const [tool, missing] of [['codex', 'bin/codex-code-mode-host'], ['pi', 'pi/photon_rs_bg.wasm'], ['pi', 'pi/native/darwin/prebuilds/darwin-arm64/darwin-platform.node']]) {
+test('incomplete Codex archives are never accepted', async t => {
+  for (const [tool, missing] of [['codex', 'bin/codex-code-mode-host'], ['codex', 'codex-path/rg']]) {
     const files = nativeFiles(tool, 'darwin', 'arm64');
     delete files[missing];
     const bytes = archive(t, files);

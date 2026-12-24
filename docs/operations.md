@@ -37,9 +37,9 @@ The older `./bootstrap.sh --update` form is an alias for the same behavior.
 
 An update may change `flake.lock`.
 Review and commit that file when the refresh is intentional.
-On every supported platform, Codex, Pi, opencode, and Herdr update independently at launch, while Claude Code updates only on request; bootstrap manages their launchers and runtime dependencies.
+On every supported platform, Codex, opencode, and Herdr update independently at launch, while Claude Code updates only on request; bootstrap manages their launchers and runtime dependencies.
 
-After activation, bootstrap verifies managed links, Pi settings, launcher syntax, the tmux prefix, WezTerm configuration, and platform integration.
+After activation, bootstrap verifies managed links, launcher syntax, the tmux prefix, WezTerm configuration, and platform integration.
 Managed tool names and GitHub release owners are declared once in `scripts/managed-tools.json`, consumed by the updater, Nix, and the Windows launcher installer.
 The managed-file inventory comes from the evaluated Home Manager configuration, including its platform-specific files.
 Add managed files in `nix/home.nix`; backup and verification discover them automatically.
@@ -56,29 +56,28 @@ Bootstrap installs missing packages without upgrading existing installations or 
 Update a Brew package explicitly with `brew update` followed by `brew upgrade <formula>`.
 These versions are outside Nix generations and are not reverted by nix-darwin rollback.
 
-Codex, Claude Code, Pi, opencode, and Herdr use the managed launchers instead of Homebrew.
+Codex, Claude Code, opencode, and Herdr use the managed launchers instead of Homebrew.
 After activation, open a new terminal so `~/.local/bin` takes precedence over Homebrew and older Nix packages.
 Launch each tool once and verify it works before removing any old Brew installation.
-Use `brew uninstall --formula herdr pi-coding-agent opencode` and `brew uninstall --cask codex claude-code` for the packages you still have installed.
+Use `brew uninstall --formula herdr opencode` and `brew uninstall --cask codex claude-code` for the packages you still have installed.
 Do not use `--zap`, which can remove application data.
 Bootstrap intentionally does not uninstall existing Brew packages automatically.
 
 ## Update agent tools
 
-Launching `codex`, `pi`, `opencode`, or `herdr` checks the official release source and installs a new release before starting the application.
+Launching `codex`, `opencode`, or `herdr` checks the official release source and installs a new release before starting the application.
 Launching `claude` installs it only when missing; upgrade it with `node scripts/dotfiles-tool.mjs --update-only claude`.
 This applies to macOS, Linux, WSL, and native Windows.
-Codex, Pi, and opencode follow the latest stable GitHub release from their official repositories; Claude Code follows its native `latest` channel, and Herdr follows its stable release manifest.
+Codex and opencode follow the latest stable GitHub release from their official repositories; Claude Code follows its native `latest` channel, and Herdr follows its stable release manifest.
 Prerelease version identifiers are rejected.
-Every download must match a SHA-256 checksum from the publisher: GitHub release asset digests for Codex, Pi, and opencode, or the official release manifest for Claude Code and Herdr.
+Every download must match a SHA-256 checksum from the publisher: GitHub release asset digests for Codex and opencode, or the official release manifest for Claude Code and Herdr.
 Archive paths and file types are checked before extraction, and every new executable must pass a version check before becoming current.
-Codex keeps its complete package, including code-mode, search, and platform helpers; Pi keeps its themes, native helpers, and other bundled runtime assets.
+Codex keeps its complete package, including code-mode, search, and platform helpers.
 On x64 machines, opencode uses its baseline build for compatibility with older CPUs.
-Pi standalone Linux builds require glibc, as provided by the supported Linux and WSL configurations.
 The launchers own application updates, so Claude Code's internal updater is disabled for launched processes; use the commands below instead of `claude update` or `claude install`.
-The official [Codex standalone instructions](https://learn.chatgpt.com/docs/codex/cli), [Pi releases](https://github.com/earendil-works/pi/releases), [opencode installation guide](https://opencode.ai/docs/), [Claude Code setup guide](https://code.claude.com/docs/en/setup), and [Herdr installation guide](https://herdr.dev/docs/install/) describe the upstream distributions.
+The official [Codex standalone instructions](https://learn.chatgpt.com/docs/codex/cli), [opencode installation guide](https://opencode.ai/docs/), [Claude Code setup guide](https://code.claude.com/docs/en/setup), and [Herdr installation guide](https://herdr.dev/docs/install/) describe the upstream distributions.
 Node.js runs the managed launchers, but application installation no longer uses npm.
-Keep npm available for Pi extension packages or other development workflows that need it.
+Keep npm available for development workflows that need it.
 
 The first launch requires an internet connection.
 A failed check or installation falls back to the installed version, including when GitHub rate-limits a release check.
@@ -97,14 +96,12 @@ DOTFILES_TOOL_UPDATE=0 codex
 ```
 
 The bypass requires an existing managed installation.
-Replace `codex` with `claude`, `pi`, `opencode`, or `herdr` as needed.
+Replace `codex` with `claude`, `opencode`, or `herdr` as needed.
 To prepare an installation or update without opening a session:
 
 ```sh
 node scripts/dotfiles-tool.mjs --update-only codex
 ```
-
-Pi runs with factory defaults.
 
 ## Enable the Claude Code status line
 
@@ -151,7 +148,6 @@ Shared clipboard tests exercise provider selection and Unicode payloads, and iso
 
 Application configurations point at the live checkout, so Nix generation rollback does not roll back their contents.
 Use Git to review and restore configuration changes.
-Pi settings are backed up before their first conversion to a live symlink; later Pi writes affect `pi/settings.json` directly.
 Credentials and sessions remain outside the checkout.
 
 Before activation, bootstrap moves an existing managed file to a path such as `.zshrc.backup.20260712153000`.

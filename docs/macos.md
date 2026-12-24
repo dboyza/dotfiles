@@ -67,7 +67,6 @@ Apple's Command Line Tools are required, but the full Xcode application is not.
 
    ```sh
    wezterm --version
-   pi --version
    nvim --version
    tmux -V
    zsh --version
@@ -80,7 +79,7 @@ Terraform uses HashiCorp's official tap.
 Homebrew also owns Zsh plugins and JetBrains Mono Nerd Font; Nix retains the system configuration, activation dependencies, and tmux plugins.
 macOS uses its built-in Zsh as the login shell so first activation does not depend on a Brew executable that has not been installed yet.
 The `zsh` command in your interactive PATH comes from Homebrew.
-Codex CLI, Claude Code, Pi, opencode, and Herdr use managed launchers in `~/.local/bin`, which takes precedence over Homebrew in Zsh.
+Codex CLI, Claude Code, opencode, and Herdr use managed launchers in `~/.local/bin`, which takes precedence over Homebrew in Zsh.
 Launching any tool except Claude Code checks for updates and installs a new release first, falling back to the installed version if an update fails.
 See [agent-tool updates and migration](operations.md#update-agent-tools) for storage paths, bypass controls, and manual update commands.
 Existing credentials, settings, and sessions are preserved.
