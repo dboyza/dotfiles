@@ -139,11 +139,14 @@ return function(wezterm, protocol, platform)
   -- Mux panes know their process, branch, and progress, while title and tab-format events often omit them.
   -- One cache keeps every publisher agreeing, so badges never flip between forms.
   local function hints_key(tab_id) return 'floating_tab_hints_' .. tostring(tab_id) end
+  local function stored_hints(tab_id)
+    local stored = wezterm.GLOBAL[hints_key(tab_id)]
+    return stored and wezterm.json_parse(stored) or {}
+  end
 
   -- Hints for event data that lacks a mux pane: the cache first, then whatever the event itself carries.
   function info.cached(tab_id, pane_info, custom_title)
-    local stored = wezterm.GLOBAL[hints_key(tab_id)]
-    local hints = stored and wezterm.json_parse(stored) or {}
+    local hints = stored_hints(tab_id)
     -- A just-set title reaches the title event before the next mux poll.
     local custom = clean(custom_title, LABEL_COLUMNS, protocol.max_label_bytes)
     if custom then hints.label = custom elseif not hints.label then hints.label = tab_label(pane_info) end
@@ -154,8 +157,7 @@ return function(wezterm, protocol, platform)
   function info.stored(item)
     local tab_id = try(function() return item.tab:tab_id() end)
     if not tab_id then return {} end
-    local stored = wezterm.GLOBAL[hints_key(tab_id)]
-    local hints = stored and wezterm.json_parse(stored) or {}
+    local hints = stored_hints(tab_id)
     hints.alert = info.alert(tab_id, item.is_active) or nil
     return hints
   end
@@ -178,18 +180,16 @@ return function(wezterm, protocol, platform)
       hints.progress, hints.progress_state = tab_progress(pane)
     end
     if tab_id then
-      local encoded = wezterm.json_encode(hints)
       if next(hints) == nil then
-        encoded = wezterm.GLOBAL[hints_key(tab_id)]
-        hints = encoded and wezterm.json_parse(encoded) or hints
-      elseif wezterm.GLOBAL[hints_key(tab_id)] ~= encoded then
-        wezterm.GLOBAL[hints_key(tab_id)] = encoded
+        hints = stored_hints(tab_id)
+      else
+        local encoded = wezterm.json_encode(hints)
+        if wezterm.GLOBAL[hints_key(tab_id)] ~= encoded then wezterm.GLOBAL[hints_key(tab_id)] = encoded end
       end
       hints.alert = info.alert(tab_id, item.is_active) or nil
     end
     return hints
   end
 
-  info.tab_label = tab_label
   return info
 end

@@ -211,17 +211,9 @@ verify_wezterm_configuration() {
 
 # Section: Check-only builds and final verification
 build_configuration() {
-  if [[ "$os" == Darwin ]]; then
-    nix "${nix_options[@]}" build \
-      "$flake_ref#darwinConfigurations.$profile.system" \
-      --impure \
-      --no-link
-  else
-    nix "${nix_options[@]}" build \
-      "$flake_ref#homeConfigurations.$profile.activationPackage" \
-      --impure \
-      --no-link
-  fi
+  local target="homeConfigurations.$profile.activationPackage"
+  [[ "$os" != Darwin ]] || target="darwinConfigurations.$profile.system"
+  nix "${nix_options[@]}" build "$flake_ref#$target" --impure --no-link --print-out-paths
 }
 
 verify_installation() {

@@ -18,30 +18,28 @@ preflight_platform_installation() {
 }
 
 # Section: Windows-host integration for WSL
+run_windows_installer() {
+  local script_source
+  script_source=$(wslpath -w "$repo_dir/scripts/$1")
+  powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$script_source" "${@:2}"
+}
+
 install_windows_fonts() {
   [[ "$DOTFILES_WSL" == 1 ]] || return 0
 
-  local font_store font_source script_source
-  font_store=$(nix "${nix_options[@]}" build \
-    "$flake_ref#terminal-font" \
-    --impure \
-    --no-link \
-    --print-out-paths)
+  local font_store font_source
+  font_store=$(nix "${nix_options[@]}" build "$flake_ref#terminal-font" --impure --no-link --print-out-paths)
   font_source=$(wslpath -w "$font_store/share/fonts")
-  script_source=$(wslpath -w "$repo_dir/scripts/install-windows-fonts.ps1")
   # WezTerm uses only the standard family; skipping Mono, Propo, and NL avoids 80 extra files.
-  powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass \
-    -File "$script_source" -Source "$font_source" -Filter 'JetBrainsMonoNerdFont-*.ttf'
+  run_windows_installer install-windows-fonts.ps1 -Source "$font_source" -Filter 'JetBrainsMonoNerdFont-*.ttf'
 }
 
 install_windows_wezterm() {
   [[ "$DOTFILES_WSL" == 1 ]] || return 0
 
-  local config_source script_source
+  local config_source
   config_source=$(wslpath -w "$repo_dir/wezterm/.wezterm.lua")
-  script_source=$(wslpath -w "$repo_dir/scripts/install-windows-wezterm.ps1")
-  powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass \
-    -File "$script_source" -Source "$config_source"
+  run_windows_installer install-windows-wezterm.ps1 -Source "$config_source"
 }
 
 # Section: Linux login shell
@@ -67,11 +65,7 @@ verify_platform() {
 # Section: Home Manager activation
 activate_platform() {
   local generation
-  generation=$(nix "${nix_options[@]}" build \
-    "$flake_ref#homeConfigurations.$profile.activationPackage" \
-    --impure \
-    --no-link \
-    --print-out-paths)
+  generation=$(build_configuration)
   "$generation/activate"
   configure_linux_shell
   install_windows_fonts

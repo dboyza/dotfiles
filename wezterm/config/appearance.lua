@@ -94,16 +94,11 @@ return function(wezterm, config, platform, palette)
   config.window_padding = { left = 36, right = 36, top = 32, bottom = 28 }
   -- Windows' DWM draws its own rounded border; a client-side rectangle would square off the corners.
   local border_width = is_windows and '0px' or '1px'
-  config.window_frame = {
-    border_left_width = border_width,
-    border_right_width = border_width,
-    border_top_height = border_width,
-    border_bottom_height = border_width,
-    border_left_color = palette.subtle,
-    border_right_color = palette.subtle,
-    border_top_color = palette.subtle,
-    border_bottom_color = palette.subtle,
-  }
+  config.window_frame = {}
+  for side, dimension in pairs({ left = 'width', right = 'width', top = 'height', bottom = 'height' }) do
+    config.window_frame['border_' .. side .. '_' .. dimension] = border_width
+    config.window_frame['border_' .. side .. '_color'] = palette.subtle
+  end
 
   -- Section: Native tab bar
   -- Tabs stay at the top, even with one tab; the companion hides this bar only when it is running.

@@ -9,9 +9,6 @@ import { pathToFileURL } from 'node:url';
 
 // Section: Managed tools and timing limits
 const inventory = JSON.parse(fs.readFileSync(new URL('./managed-tools.json', import.meta.url), 'utf8'));
-const repositories = Object.fromEntries(Object.entries(inventory)
-  .filter(([, tool]) => tool.github).map(([name, tool]) => [name, tool.github]));
-const managedTools = new Set(Object.keys(inventory));
 // These tools launch their installed release; only --update-only upgrades them.
 const manualUpdateTools = new Set(['claude']);
 const metadataTimeoutMs = 5000;
@@ -87,9 +84,9 @@ export async function latestRelease(tool, {
   platform = process.platform, arch = process.arch, musl,
 } = {}) {
   musl ??= platform === 'linux' && !process.report.getReport().header.glibcVersionRuntime;
-  if (Object.hasOwn(repositories, tool)) {
+  const repository = Object.hasOwn(inventory, tool) && inventory[tool].github;
+  if (repository) {
     const artifact = standaloneAsset(tool, { platform, arch, musl });
-    const repository = repositories[tool];
     const metadata = await (await request(`https://api.github.com/repos/${repository}/releases/latest`)).json();
     const prefix = tool === 'codex' ? 'rust-v' : 'v';
     const tag = metadata.tag_name || '';
@@ -169,7 +166,7 @@ function extractArchive(archive, directory) {
 }
 
 function requireFile(directory, relative) {
-  if (!fs.existsSync(path.join(directory, relative)) || !fs.statSync(path.join(directory, relative)).isFile()) {
+  if (!fs.statSync(path.join(directory, relative), { throwIfNoEntry: false })?.isFile()) {
     throw new Error(`Release archive is missing ${relative}`);
   }
 }
@@ -291,7 +288,7 @@ export async function ensureInstallation(tool, {
   latest = latestRelease, install = installRelease, reuseInstalled = false,
   log = message => console.error(`[${tool}] ${message}`), waitMilliseconds = firstInstallWaitMs,
 } = {}) {
-  if (!managedTools.has(tool)) throw new Error(`Unknown managed tool: ${tool}`);
+  if (!Object.hasOwn(inventory, tool)) throw new Error(`Unknown managed tool: ${tool}`);
   const directory = path.join(root, tool);
   fs.mkdirSync(directory, { recursive: true });
   let state = readState(directory);

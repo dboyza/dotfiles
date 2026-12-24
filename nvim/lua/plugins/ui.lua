@@ -1,6 +1,10 @@
 -- Coordinate terminal tools, colors, buffer tabs, and the status line.
 local P = require("config.palette")
 
+local function toggle_terminal()
+  Snacks.terminal.toggle(nil, { cwd = require("config.project").root() })
+end
+
 return {
   -- Section: Terminal tools and indent guides
   {
@@ -8,29 +12,9 @@ return {
     priority = 1000,
     lazy = false,
     keys = {
-      {
-        "<C-/>",
-        function()
-          Snacks.terminal.toggle(nil, { cwd = require("config.project").root() })
-        end,
-        mode = { "n", "t" },
-        desc = "Toggle project terminal",
-      },
-      {
-        "<C-_>",
-        function()
-          Snacks.terminal.toggle(nil, { cwd = require("config.project").root() })
-        end,
-        mode = { "n", "t" },
-        desc = "Toggle project terminal (legacy encoding)",
-      },
-      {
-        "<leader>ft",
-        function()
-          Snacks.terminal.toggle(nil, { cwd = require("config.project").root() })
-        end,
-        desc = "Toggle project terminal",
-      },
+      { "<C-/>", toggle_terminal, mode = { "n", "t" }, desc = "Toggle project terminal" },
+      { "<C-_>", toggle_terminal, mode = { "n", "t" }, desc = "Toggle project terminal (legacy encoding)" },
+      { "<leader>ft", toggle_terminal, desc = "Toggle project terminal" },
       {
         "<leader>cR",
         function()
@@ -71,21 +55,24 @@ return {
       })
       vim.cmd.colorscheme("catppuccin")
 
-      local set = vim.api.nvim_set_hl
-      set(0, "SnacksIndent", { fg = P.highlight })
-      set(0, "SnacksIndentScope", { fg = P.iris })
-      set(0, "Normal", { bg = "none" })
-      set(0, "NormalNC", { bg = "none" })
-      set(0, "NormalFloat", { bg = "none" })
-      set(0, "SignColumn", { bg = "none" })
-      set(0, "LineNr", { fg = P.muted, bg = "none" })
-      set(0, "CursorLine", { bg = P.cursorline })
-      set(0, "CursorLineNr", { fg = P.text, bg = P.cursorline_nr, bold = true })
-      set(0, "WinBar", { fg = P.subtle, bg = P.base })
-      set(0, "WinBarNC", { fg = P.muted, bg = P.base })
-      set(0, "WinSeparator", { fg = P.gold, bg = "none" })
-      set(0, "StatusLine", { fg = P.subtle, bg = "none" })
-      set(0, "StatusLineNC", { fg = P.muted, bg = "none" })
+      for group, highlight in pairs({
+        SnacksIndent = { fg = P.highlight },
+        SnacksIndentScope = { fg = P.iris },
+        Normal = { bg = "none" },
+        NormalNC = { bg = "none" },
+        NormalFloat = { bg = "none" },
+        SignColumn = { bg = "none" },
+        LineNr = { fg = P.muted, bg = "none" },
+        CursorLine = { bg = P.cursorline },
+        CursorLineNr = { fg = P.text, bg = P.cursorline_nr, bold = true },
+        WinBar = { fg = P.subtle, bg = P.base },
+        WinBarNC = { fg = P.muted, bg = P.base },
+        WinSeparator = { fg = P.gold, bg = "none" },
+        StatusLine = { fg = P.subtle, bg = "none" },
+        StatusLineNC = { fg = P.muted, bg = "none" },
+      }) do
+        vim.api.nvim_set_hl(0, group, highlight)
+      end
     end,
   },
   -- Section: Icons and buffer tabs

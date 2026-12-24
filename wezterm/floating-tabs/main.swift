@@ -115,6 +115,17 @@ let bright = Palette.text
 let rose = Palette.love
 
 // Section: Native window observation and placement
+// AX and CoreGraphics measure from the top of the primary screen; AppKit measures from its bottom.
+func desktopTop() -> CGFloat { NSScreen.screens.first?.frame.maxY ?? 0 }
+func appKitFrame(_ bounds: CGRect) -> CGRect {
+    CGRect(x: bounds.minX, y: desktopTop() - bounds.maxY, width: bounds.width, height: bounds.height)
+}
+func screen(showing frame: CGRect) -> NSScreen? {
+    NSScreen.screens.max { $0.frame.intersection(frame).area < $1.frame.intersection(frame).area }
+}
+func windowList(_ options: CGWindowListOption, relativeTo window: CGWindowID = kCGNullWindowID) -> [[String: Any]] {
+    CGWindowListCopyWindowInfo(options, window) as? [[String: Any]] ?? []
+}
 func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
     var value: CFTypeRef?
     guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success else { return nil }
@@ -130,9 +141,7 @@ func windowFrame(_ window: AXUIElement) -> CGRect? {
     guard AXValueGetValue(unsafeBitCast(position, to: AXValue.self), .cgPoint, &origin),
           AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &dimensions)
     else { return nil }
-    let desktopTop = NSScreen.screens.first?.frame.maxY ?? 0
-    return CGRect(x: origin.x, y: desktopTop - origin.y - dimensions.height,
-                  width: dimensions.width, height: dimensions.height)
+    return appKitFrame(CGRect(origin: origin, size: dimensions))
 }
 
 // Keep badges centered on the window edge, but fall back to native tabs when
@@ -149,13 +158,13 @@ func placement(frame: CGRect, visible: CGRect, tabWidth: CGFloat, clockWidth: CG
 
 // Clock drags stop where the strip still fits above the window, instead of pushing it under the menu bar.
 // Takes and returns an AX position (top-left origin); `visible` is in AppKit coordinates.
-func clampedDragPosition(_ point: CGPoint, visible: CGRect, top: CGFloat = NSScreen.screens.first?.frame.maxY ?? 0) -> CGPoint {
+func clampedDragPosition(_ point: CGPoint, visible: CGRect, top: CGFloat = desktopTop()) -> CGPoint {
     CGPoint(x: point.x, y: max(point.y, top - visible.maxY + panelHeight / 2))
 }
 
 // The macOS launch geometry from config/geometry.lua: centered at 94% by 88% of the screen.
 // Returns AX bounds (top-left origin) for a screen frame in AppKit coordinates.
-func launchBounds(screen: CGRect, top: CGFloat = NSScreen.screens.first?.frame.maxY ?? 0) -> CGRect {
+func launchBounds(screen: CGRect, top: CGFloat = desktopTop()) -> CGRect {
     let width = floor(screen.width * 0.94), height = floor(screen.height * 0.88)
     let x = screen.minX + floor((screen.width - width) / 2)
     let y = top - screen.maxY + floor((screen.height - height) / 2)
@@ -230,7 +239,6 @@ final class Badge: NSView {
     private var pressOrigin = CGPoint.zero
 
     private var named: Bool { kind == .tab && !model.compact && model.label != nil }
-    var isNamed: Bool { named }
 
     static func font(_ size: CGFloat, bold: Bool) -> NSFont {
         let weight = bold ? 9 : 5
@@ -525,11 +533,11 @@ final class Badge: NSView {
 // Badges are reused by tab ID so selection fades and openings and closings slide instead of rebuilding.
 final class TabStrip: NSView {
     struct Handlers {
-        var activate: (Tab) -> Void
-        var close: (Tab) -> Void
-        var move: (Tab, Int) -> Void
-        var action: (Tab, String) -> Void
-        var newTab: () -> Void
+        var activate: (Tab) -> Void = { _ in }
+        var close: (Tab) -> Void = { _ in }
+        var move: (Tab, Int) -> Void = { _, _ in }
+        var action: (Tab, String) -> Void = { _, _ in }
+        var newTab: () -> Void = {}
     }
 
     private var badges: [Int: Badge] = [:]
@@ -728,7 +736,7 @@ func windowBounds(_ windows: [[String: Any]]) -> [Int: CGRect] {
 
 // The first unclaimed CoreGraphics window (top-left origin) whose bounds match an AX frame (bottom-left origin).
 func matchWindow(frame: CGRect, candidates: [(Int, CGRect)], claimed: Set<Int>,
-                 top: CGFloat = NSScreen.screens.first?.frame.maxY ?? 0) -> Int? {
+                 top: CGFloat = desktopTop()) -> Int? {
     candidates.first { number, rect in
         !claimed.contains(number) && abs(rect.minX - frame.minX) < 2 && abs(top - rect.maxY - frame.minY) < 2
             && abs(rect.width - frame.width) < 2 && abs(rect.height - frame.height) < 2
@@ -859,10 +867,6 @@ final class WindowOverlay {
     }
 
     func hide() {
-        hideBadges()
-    }
-
-    func hideBadges() {
         strip.resetPointer()
         tabsPanel.orderOut(nil)
         clockPanel.orderOut(nil)
@@ -925,7 +929,7 @@ final class WindowOverlay {
         clockBadge.onClick = raise
         clockBadge.onDoubleClick = { [weak self] in self?.resetWindow(window, raise: raise) }
         clockBadge.onWindowDrag = { [weak self] phase, mouse in self?.dragWindow(phase, mouse, window: window, raise: raise) }
-        guard let (_, clockFrame) = place(frame: frame) else { hideBadges(); return }
+        guard let (_, clockFrame) = place(frame: frame) else { hide(); return }
         tabsPanel.show(above: number, focused: focused, order: order)
         if clockFrame != nil { clockPanel.show(above: number, focused: focused, order: order) } else { clockPanel.orderOut(nil) }
         heartbeat(snapshot.title)
@@ -934,9 +938,7 @@ final class WindowOverlay {
     // Lays the strip and clock over a window frame (bottom-left origin); nil when there is no room above it.
     @discardableResult
     func place(frame: CGRect) -> (CGRect, CGRect?)? {
-        guard let snapshot, let handlers,
-              let screen = NSScreen.screens.max(by: { $0.frame.intersection(frame).area < $1.frame.intersection(frame).area })
-        else { return nil }
+        guard let snapshot, let handlers, let screen = screen(showing: frame) else { return nil }
         // Prefer named tabs; fall back to numbers when labels would crowd out the clock.
         let wide = frame.width >= 900
         let clockWidth: CGFloat = wide ? 116 : 88
@@ -972,10 +974,8 @@ final class WindowOverlay {
     func follow(_ bounds: CGRect) {
         windowBounds = bounds
         lastSeen = Date().timeIntervalSince1970
-        let top = NSScreen.screens.first?.frame.maxY ?? 0
-        let frame = CGRect(x: bounds.minX, y: top - bounds.maxY, width: bounds.width, height: bounds.height)
         // Without room above the window, fall back to native tabs at once rather than leaving WezTerm unsure.
-        guard let number = windowNumber, let snapshot, let (_, clockFrame) = place(frame: frame) else { hideBadges(); return }
+        guard let number = windowNumber, let snapshot, let (_, clockFrame) = place(frame: appKitFrame(bounds)) else { hide(); return }
         if heartbeatTitle.isEmpty { heartbeat(snapshot.title) }
         let focused = self.focused == true
         if !tabsPanel.isVisible { tabsPanel.show(above: number, focused: focused, order: []) }
@@ -984,11 +984,8 @@ final class WindowOverlay {
 
     // Double-clicking the clock restores the launch size, centered on the window's current screen.
     func resetWindow(_ window: AXUIElement, raise: () -> Void) {
-        guard let current = windowBounds, let top = NSScreen.screens.first?.frame.maxY else { return }
-        let frame = CGRect(x: current.minX, y: top - current.maxY, width: current.width, height: current.height)
-        guard let screen = NSScreen.screens.max(by: { $0.frame.intersection(frame).area < $1.frame.intersection(frame).area })
-        else { return }
-        var target = launchBounds(screen: screen.frame, top: top)
+        guard let current = windowBounds, let screen = screen(showing: appKitFrame(current)) else { return }
+        var target = launchBounds(screen: screen.frame)
         var size = target.size, origin = target.origin
         // Resize first so the window never extends past the screen edge while it moves.
         guard let sizeValue = AXValueCreate(.cgSize, &size), let originValue = AXValueCreate(.cgPoint, &origin),
@@ -1079,9 +1076,8 @@ final class Companion: NSObject, NSApplicationDelegate {
             if self?.overlays.values.contains(where: { $0.observedPID == front }) == true { self?.follow() }
         }
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in
-            let height = NSScreen.screens.first?.frame.maxY ?? 0
             let mouse = NSEvent.mouseLocation
-            let point = CGPoint(x: mouse.x, y: height - mouse.y)
+            let point = CGPoint(x: mouse.x, y: desktopTop() - mouse.y)
             self?.promote { bounds, _ in bounds.contains(point) }
         }
         refresh()
@@ -1108,8 +1104,7 @@ final class Companion: NSObject, NSApplicationDelegate {
     // raise its panels now so the window never covers them.
     func promote(where matches: (CGRect, Int) -> Bool) {
         let own = Int(ProcessInfo.processInfo.processIdentifier)
-        let visible = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-            as? [[String: Any]] ?? []
+        let visible = windowList([.optionOnScreenOnly, .excludeDesktopElements])
         let bounds = windowBounds(visible)
         guard let front = visible.first(where: { info in
                   guard let number = info[kCGWindowNumber as String] as? Int, let rect = bounds[number],
@@ -1124,8 +1119,7 @@ final class Companion: NSObject, NSApplicationDelegate {
 
     func parkDisplaced() {
         let frontPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        let bounds = windowBounds(CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-            as? [[String: Any]] ?? [])
+        let bounds = windowBounds(windowList([.optionOnScreenOnly, .excludeDesktopElements]))
         // A frontmost WezTerm window that moves is being dragged, which AX notifications already follow.
         for overlay in overlays.values where overlay.observedPID != frontPID && overlay.tabsPanel.isVisible {
             if let number = overlay.windowNumber, displaced(overlay.windowBounds, bounds[number]) { overlay.park() }
@@ -1147,8 +1141,7 @@ final class Companion: NSObject, NSApplicationDelegate {
         let frontPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
         for overlay in overlays.values where overlay.observedPID == frontPID {
             guard let number = overlay.windowNumber,
-                  let bounds = windowBounds(CGWindowListCopyWindowInfo(.optionIncludingWindow, CGWindowID(number))
-                      as? [[String: Any]] ?? [])[number],
+                  let bounds = windowBounds(windowList(.optionIncludingWindow, relativeTo: CGWindowID(number)))[number],
                   bounds != overlay.windowBounds else { continue }
             overlay.follow(bounds)
             followUntil = now.addingTimeInterval(followSeconds)
@@ -1189,8 +1182,7 @@ final class Companion: NSObject, NSApplicationDelegate {
             }
             if validSnapshot(snapshot, filename: file.lastPathComponent, now: now) { snapshots[snapshot.title] = snapshot }
         }
-        let visible = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-            as? [[String: Any]] ?? []
+        let visible = windowList([.optionOnScreenOnly, .excludeDesktopElements])
         let order = visible.compactMap { $0[kCGWindowNumber as String] as? Int }
         let bounds = windowBounds(visible)
         var live = Set<String>()
@@ -1234,8 +1226,7 @@ final class Companion: NSObject, NSApplicationDelegate {
         // Mid-gesture, AX frames lag the on-screen bounds; live following owns those overlays until it settles.
         guard overlays.count > live.count, followLink == nil else { return }
         // Unlike the on-screen list, this includes windows on other Spaces, hidden, or minimized.
-        let existing = Set((CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [[String: Any]] ?? [])
-            .compactMap { $0[kCGWindowNumber as String] as? Int })
+        let existing = Set(windowList(.optionAll).compactMap { $0[kCGWindowNumber as String] as? Int })
         let fresh = Set(snapshots.values.map { $0.key })
         for (key, overlay) in overlays where !live.contains(key) {
             let current = overlay.windowNumber.flatMap { bounds[$0] }
@@ -1265,8 +1256,7 @@ if CommandLine.arguments.contains("--render-strip") {
                 Tab(id: 5, index: 4, active: false, label: "tests", progress: 40, progress_state: "error"),
                 Tab(id: 6, index: 5, active: false)]
     let strip = TabStrip()
-    strip.update(tabs: tabs, compact: false, handlers: TabStrip.Handlers(
-        activate: { _ in }, close: { _ in }, move: { _, _ in }, action: { _, _ in }, newTab: {}))
+    strip.update(tabs: tabs, compact: false, handlers: TabStrip.Handlers())
     strip.badge(for: 2)?.setHovered(true)
     let clock = Badge(kind: .clock)
     clock.setClock("Sun 1:03 AM", colonVisible: true)
@@ -1308,22 +1298,31 @@ if CommandLine.arguments.contains("--render-strip") {
     var moves: [(Int, Int)] = []
     let strip = TabStrip()
     let three = (0..<3).map { Tab(id: $0 + 10, index: $0, active: $0 == 0) }
-    let handlers = TabStrip.Handlers(activate: { _ in }, close: { _ in }, move: { moves.append(($0.id, $1)) },
-                                     action: { _, _ in }, newTab: {})
+    let handlers = TabStrip.Handlers(move: { moves.append(($0.id, $1)) })
+    // Runs one drag gesture, optionally leaving the pill held.
+    func dragTab(_ id: Int, to x: CGFloat, release: Bool = true) {
+        strip.drag(id, .began, 0)
+        strip.drag(id, .moved, x)
+        if release { strip.drag(id, .ended, 0) }
+    }
+    func send(_ type: NSEvent.EventType, to badge: Badge, x: CGFloat = 10, clicks: Int = 1) {
+        let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: 10), modifierFlags: [], timestamp: 0,
+                                       windowNumber: 0, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1)!
+        switch type {
+        case .leftMouseDown: badge.mouseDown(with: event)
+        case .leftMouseDragged: badge.mouseDragged(with: event)
+        default: badge.mouseUp(with: event)
+        }
+    }
     strip.update(tabs: three, compact: true, handlers: handlers)
-    strip.drag(10, .began, 0)
-    strip.drag(10, .moved, 70)
-    strip.drag(10, .ended, 0)
+    dragTab(10, to: 70)
     precondition(moves.count == 1 && moves[0] == (10, 2), "Dragging past the last tab must move it to index 2")
     strip.update(tabs: three, compact: true, handlers: handlers)
     moves.removeAll()
-    strip.drag(11, .began, 0)
-    strip.drag(11, .moved, 3)
-    strip.drag(11, .ended, 0)
+    dragTab(11, to: 3)
     precondition(moves.isEmpty || moves[0].1 != 1, "Dropping a tab where it started must not request a move")
     // A drag that ends in the same slot must still release the pill back to it.
-    strip.drag(12, .began, 0)
-    strip.drag(12, .moved, 20)
+    dragTab(12, to: 20, release: false)
     precondition(strip.badge(for: 12)!.frame.minX == 20, "A dragged pill follows the pointer")
     strip.drag(12, .ended, 0)
     precondition(strip.slotTarget(12) != nil && strip.slotTarget(12)!.minX != 20, "A short drag must snap the pill back to its slot")
@@ -1331,9 +1330,7 @@ if CommandLine.arguments.contains("--render-strip") {
     let mixed = [Tab(id: 20, index: 0, active: true), Tab(id: 21, index: 1, active: false, label: "a-much-longer-label")]
     strip.update(tabs: mixed, compact: false, handlers: handlers)
     moves.removeAll()
-    strip.drag(21, .began, 0)
-    strip.drag(21, .moved, -40)
-    strip.drag(21, .ended, 0)
+    dragTab(21, to: -40)
     precondition(moves.count == 1 && moves[0] == (21, 0), "A wide tab must be able to move in front of a narrow one")
     // Snapshots listed out of index order still display by index.
     let shuffled = [Tab(id: 32, index: 2, active: false), Tab(id: 30, index: 0, active: true), Tab(id: 31, index: 1, active: false)]
@@ -1342,23 +1339,20 @@ if CommandLine.arguments.contains("--render-strip") {
                  "Tabs must display in index order")
     // A neighbor closing mid-drag must not crash or request an index past the end.
     moves.removeAll()
-    strip.drag(30, .began, 0)
-    strip.drag(30, .moved, 200)
+    dragTab(30, to: 200, release: false)
     strip.update(tabs: [Tab(id: 30, index: 0, active: true), Tab(id: 31, index: 1, active: false)], compact: true, handlers: handlers)
     strip.drag(30, .ended, 0)
     precondition(moves.count == 1 && moves[0] == (30, 1), "A drop past a closed tab must clamp to the last index")
     // The dragged tab closing mid-drag must release the strip so later snapshots lay out again.
     let pair = [Tab(id: 40, index: 0, active: true), Tab(id: 41, index: 1, active: false)]
     strip.update(tabs: pair, compact: true, handlers: handlers)
-    strip.drag(41, .began, 0)
-    strip.drag(41, .moved, 3)
+    dragTab(41, to: 3, release: false)
     strip.update(tabs: [Tab(id: 40, index: 0, active: true)], compact: true, handlers: handlers)
     strip.update(tabs: pair, compact: true, handlers: handlers)
     precondition(strip.slotTarget(41)!.minX > strip.slotTarget(40)!.minX, "A drag of a closed tab must not freeze the layout")
     // Hiding the panel mid-drag abandons the gesture, and a late release requests nothing.
     moves.removeAll()
-    strip.drag(40, .began, 0)
-    strip.drag(40, .moved, 200)
+    dragTab(40, to: 200, release: false)
     strip.resetPointer()
     strip.drag(40, .ended, 0)
     precondition(moves.isEmpty && strip.slotTarget(40)!.minX == TabStrip.margin, "A cancelled drag must not move the tab")
@@ -1368,12 +1362,8 @@ if CommandLine.arguments.contains("--render-strip") {
     button.frame = CGRect(x: 0, y: 0, width: 28, height: panelHeight)
     button.onClick = { clicks += 1 }
     for x in [10.0, 80.0] {
-        let point = NSPoint(x: x, y: 10)
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: 0, windowNumber: 0,
-                                           context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
-            if type == .leftMouseDown { button.mouseDown(with: event) } else { button.mouseUp(with: event) }
-        }
+        send(.leftMouseDown, to: button, x: x)
+        send(.leftMouseUp, to: button, x: x)
     }
     precondition(clicks == 1, "Only a release inside the pill clicks it")
     // Dragging the clock reports a full window-drag gesture instead of a click.
@@ -1382,25 +1372,14 @@ if CommandLine.arguments.contains("--render-strip") {
     clockButton.frame = CGRect(x: 0, y: 0, width: 88, height: panelHeight)
     clockButton.onClick = { clicks += 1 }
     clockButton.onWindowDrag = { phase, _ in phases.append(phase) }
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseDragged, .leftMouseDragged, .leftMouseUp] {
-        let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: 10, y: 10), modifierFlags: [], timestamp: 0, windowNumber: 0,
-                                       context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
-        switch type {
-        case .leftMouseDown: clockButton.mouseDown(with: event)
-        case .leftMouseDragged: clockButton.mouseDragged(with: event)
-        default: clockButton.mouseUp(with: event)
-        }
-    }
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseDragged, .leftMouseDragged, .leftMouseUp] { send(type, to: clockButton) }
     precondition(phases == [.began, .moved, .moved, .ended] && clicks == 1, "Dragging the clock moves the window without clicking")
     // A double click resets the window instead of clicking twice.
     var resets = 0
     clockButton.onDoubleClick = { resets += 1 }
     for count in [1, 2] {
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: 10, y: 10), modifierFlags: [], timestamp: 0, windowNumber: 0,
-                                           context: nil, eventNumber: 0, clickCount: count, pressure: 1)!
-            if type == .leftMouseDown { clockButton.mouseDown(with: event) } else { clockButton.mouseUp(with: event) }
-        }
+        send(.leftMouseDown, to: clockButton, clicks: count)
+        send(.leftMouseUp, to: clockButton, clicks: count)
     }
     precondition(clicks == 2 && resets == 1, "Double-clicking the clock resets the window once")
     // Clock drags stop with the strip just below the menu bar and leave lower positions alone.

@@ -103,7 +103,7 @@ printf 'Checking %s configuration...\n' "$profile"
 nix "${nix_options[@]}" flake check "$flake_ref" --impure
 
 if $check_only; then
-  build_configuration
+  build_configuration >/dev/null
   printf 'Configuration check passed for %s.\n' "$profile"
   exit 0
 fi

@@ -1,4 +1,8 @@
 -- Configure accelerated motion, the file explorer, and fuzzy finding.
+local function on_rename(data)
+  Snacks.rename.on_rename_file(data.source, data.destination)
+end
+
 return {
   -- Section: Held-key acceleration
   {
@@ -63,14 +67,8 @@ return {
     opts = {
       close_if_last_window = true,
       event_handlers = {
-        {
-          event = "file_moved",
-          handler = function(data) Snacks.rename.on_rename_file(data.source, data.destination) end,
-        },
-        {
-          event = "file_renamed",
-          handler = function(data) Snacks.rename.on_rename_file(data.source, data.destination) end,
-        },
+        { event = "file_moved", handler = on_rename },
+        { event = "file_renamed", handler = on_rename },
         {
           event = "file_opened",
           handler = function()

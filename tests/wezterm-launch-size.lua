@@ -2,92 +2,35 @@
 local config_path = assert(arg[1], 'expected the WezTerm config path')
 
 -- Section: Window and screen fixture
-local function verify_launch_geometry(
-  target_triple,
-  screen,
-  expected_width,
-  expected_height,
-  expected_x,
-  expected_y
-)
+local function verify_launch_geometry(target_triple, screen, expected_width, expected_height, expected_x, expected_y)
   local callbacks = {}
   local maximized = false
-  local actual_width
-  local actual_height
-  local actual_x
-  local actual_y
+  local actual_width, actual_height, actual_x, actual_y
 
   local gui_window = {}
   function gui_window:get_dimensions()
     return { pixel_width = actual_width, pixel_height = actual_height, is_full_screen = self.fullscreen }
   end
   function gui_window:restore() end
-  function gui_window:maximize()
-    maximized = true
-  end
-  function gui_window:set_inner_size(width, height)
-    actual_width = width
-    actual_height = height
-  end
-  function gui_window:set_position(x, y)
-    actual_x = x
-    actual_y = y
-  end
+  function gui_window:maximize() maximized = true end
+  function gui_window:set_inner_size(width, height) actual_width, actual_height = width, height end
+  function gui_window:set_position(x, y) actual_x, actual_y = x, y end
+  local mux_window = { gui_window = function() return gui_window end }
 
-  local mux_window = {}
-  function mux_window:gui_window()
-    return gui_window
-  end
-
-  local action = setmetatable({}, {
-    __index = function()
-      return function(value)
-        return value
-      end
-    end,
-  })
-
-  local wezterm = {
-    action = action,
-    action_callback = function(callback)
-      return callback
-    end,
-    plugin = { require = function() return { setup = function() end } end },
-    config_builder = function()
-      return {}
-    end,
-    default_wsl_domains = function()
-      return {}
-    end,
-    font_with_fallback = function(fonts)
-      return fonts
-    end,
+  package.loaded.wezterm = {
+    action = setmetatable({}, { __index = function() return function(value) return value end end }),
+    action_callback = function(callback) return callback end,
+    default_wsl_domains = function() return {} end,
+    font_with_fallback = function(fonts) return fonts end,
     default_hyperlink_rules = function() return {} end,
     json_parse = vim.json.decode,
-    gui = {
-      screens = function()
-        return { active = screen, main = screen }
-      end,
-    },
-    mux = {
-      spawn_window = function()
-        return {}, {}, mux_window
-      end,
-    },
-    on = function(name, callback)
-      callbacks[name] = callback
-    end,
-    run_child_process = function()
-      return false, '', ''
-    end,
+    gui = { screens = function() return { active = screen, main = screen } end },
+    mux = { spawn_window = function() return {}, {}, mux_window end },
+    on = function(name, callback) callbacks[name] = callback end,
+    run_child_process = function() return false, '', '' end,
     target_triple = target_triple,
     GLOBAL = {},
   }
-
-  package.loaded.wezterm = nil
-  package.preload.wezterm = function()
-    return wezterm
-  end
 
   assert(loadfile(config_path))(config_path)
   assert(callbacks['gui-startup'], 'WezTerm config did not register gui-startup')
@@ -102,28 +45,10 @@ local function verify_launch_geometry(
     return
   end
 
-  assert(
-    actual_width == expected_width and actual_height == expected_height,
-    string.format(
-      '%s launch size was %sx%s, expected %sx%s',
-      target_triple,
-      tostring(actual_width),
-      tostring(actual_height),
-      expected_width,
-      expected_height
-    )
-  )
-  assert(
-    actual_x == expected_x and actual_y == expected_y,
-    string.format(
-      '%s launch position was %s,%s, expected %s,%s',
-      target_triple,
-      tostring(actual_x),
-      tostring(actual_y),
-      expected_x,
-      expected_y
-    )
-  )
+  assert(actual_width == expected_width and actual_height == expected_height, string.format(
+    '%s launch size was %sx%s, expected %sx%s', target_triple, actual_width, actual_height, expected_width, expected_height))
+  assert(actual_x == expected_x and actual_y == expected_y, string.format(
+    '%s launch position was %s,%s, expected %s,%s', target_triple, actual_x, actual_y, expected_x, expected_y))
   toggle(gui_window)
   local small_width = math.max(1, math.floor(math.min(screen.width * 0.55, expected_width * 0.70)))
   local small_height = math.max(1, math.floor(math.min(screen.height * 0.55, expected_height * 0.70)))

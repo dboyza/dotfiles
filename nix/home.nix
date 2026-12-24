@@ -24,6 +24,16 @@ let
 
   live = relative: managed (config.lib.file.mkOutOfStoreSymlink "${repoDirectory}/${relative}");
 
+  # Homebrew owns the plugins on macOS; Nix owns them on Linux.
+  zshPlugin =
+    name:
+    managed (
+      if pkgs.stdenv.isDarwin then
+        config.lib.file.mkOutOfStoreSymlink "${homebrewPrefix}/share/${name}/${name}.zsh"
+      else
+        "${pkgs.${name}}/share/${name}/${name}.zsh"
+    );
+
   # Section: Package compatibility overrides
   pre-commit-without-dotnet-tests = pkgs.pre-commit.overridePythonAttrs (old: {
     nativeCheckInputs = builtins.filter (input: input != pkgs.dotnet-sdk) old.nativeCheckInputs;
@@ -83,8 +93,6 @@ in
         zsh
         zsh-autosuggestions
         zsh-syntax-highlighting
-      ]
-      ++ lib.optionals pkgs.stdenv.isLinux [
         bubblewrap
         gcc
         nerd-fonts.jetbrains-mono
@@ -109,20 +117,8 @@ in
   home.file = {
     ".zshenv" = live "zsh/.zshenv";
     ".zshrc" = live "zsh/.zshrc";
-    ".config/zsh/plugins/zsh-autosuggestions.zsh" =
-      if pkgs.stdenv.isDarwin then
-        managed (
-          config.lib.file.mkOutOfStoreSymlink "${homebrewPrefix}/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
-        )
-      else
-        managed "${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions/zsh-autosuggestions.zsh";
-    ".config/zsh/plugins/zsh-syntax-highlighting.zsh" =
-      if pkgs.stdenv.isDarwin then
-        managed (
-          config.lib.file.mkOutOfStoreSymlink "${homebrewPrefix}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
-        )
-      else
-        managed "${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh";
+    ".config/zsh/plugins/zsh-autosuggestions.zsh" = zshPlugin "zsh-autosuggestions";
+    ".config/zsh/plugins/zsh-syntax-highlighting.zsh" = zshPlugin "zsh-syntax-highlighting";
     ".tmux.conf" = live "tmux/.tmux.conf";
     ".wezterm.lua" = live "wezterm/.wezterm.lua";
     ".config/herdr/config.toml" = live "herdr/config.toml";

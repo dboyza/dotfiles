@@ -88,24 +88,10 @@ for key in $'\e[F' $'\eOF' $'\e[4~' $'\e[8~'; do
 done
 unset key
 
-select-backward-word() {
+# Each selection widget starts a region if needed, then runs the matching movement widget.
+extend-selection() {
   (( REGION_ACTIVE )) || zle set-mark-command
-  zle backward-word
-}
-
-select-forward-word() {
-  (( REGION_ACTIVE )) || zle set-mark-command
-  zle forward-word
-}
-
-select-backward-character() {
-  (( REGION_ACTIVE )) || zle set-mark-command
-  zle backward-char
-}
-
-select-forward-character() {
-  (( REGION_ACTIVE )) || zle set-mark-command
-  zle forward-char
+  zle "${${WIDGET#select-}/character/char}"
 }
 
 copy-selected-region() {
@@ -123,10 +109,10 @@ copy-selected-region() {
   zle redisplay
 }
 
-zle -N select-backward-word
-zle -N select-forward-word
-zle -N select-backward-character
-zle -N select-forward-character
+for widget in select-{backward,forward}-{word,character}; do
+  zle -N "$widget" extend-selection
+done
+unset widget
 zle -N copy-selected-region
 bindkey $'\e[1;2D' select-backward-character
 bindkey $'\e[1;2C' select-forward-character

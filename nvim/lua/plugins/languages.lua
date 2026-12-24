@@ -1,4 +1,6 @@
 -- Configure completion, language servers, and project-aware formatting.
+local prettier = { "prettierd", "prettier", stop_after_first = true }
+
 return {
   -- Section: Completion and snippets
   {
@@ -135,15 +137,15 @@ return {
       end,
       default_format_opts = { lsp_format = "fallback" },
       formatters_by_ft = {
-        javascript = { "prettierd", "prettier", stop_after_first = true },
-        javascriptreact = { "prettierd", "prettier", stop_after_first = true },
-        json = { "prettierd", "prettier", stop_after_first = true },
+        javascript = prettier,
+        javascriptreact = prettier,
+        json = prettier,
         lua = { "stylua" },
-        markdown = { "prettierd", "prettier", stop_after_first = true },
+        markdown = prettier,
         python = { "ruff_format" },
         sh = { "shfmt" },
-        typescript = { "prettierd", "prettier", stop_after_first = true },
-        typescriptreact = { "prettierd", "prettier", stop_after_first = true },
+        typescript = prettier,
+        typescriptreact = prettier,
       },
       formatters = {
         ruff_format = {

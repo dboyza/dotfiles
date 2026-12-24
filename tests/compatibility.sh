@@ -21,38 +21,20 @@ cleanup() {
 trap cleanup EXIT
 
 # Section: Shell syntax and formatting
+cd "$repo_dir"
+shell_scripts=()
 while IFS= read -r script; do
-  bash -n "$repo_dir/$script"
-done < <(cd "$repo_dir" && rg --files -g '*.sh' -g 'scripts/dotfiles-clipboard' -g 'scripts/win-*')
-
-if command -v shellcheck >/dev/null 2>&1; then
-  cd "$repo_dir"
-  shell_scripts=()
-  while IFS= read -r script; do
-    shell_scripts+=("$script")
-  done < <(rg --files -g '*.sh' -g 'scripts/dotfiles-clipboard' -g 'scripts/win-*')
-  shellcheck "${shell_scripts[@]}"
-fi
-
-if command -v shfmt >/dev/null 2>&1; then
-  cd "$repo_dir"
-  shell_scripts=()
-  while IFS= read -r script; do
-    shell_scripts+=("$script")
-  done < <(rg --files -g '*.sh' -g 'scripts/dotfiles-clipboard' -g 'scripts/win-*')
-  shfmt -d -i 2 -ci "${shell_scripts[@]}"
-fi
+  bash -n "$script"
+  shell_scripts+=("$script")
+done < <(rg --files -g '*.sh' -g 'scripts/dotfiles-clipboard' -g 'scripts/win-*')
+if command -v shellcheck >/dev/null 2>&1; then shellcheck "${shell_scripts[@]}"; fi
+if command -v shfmt >/dev/null 2>&1; then shfmt -d -i 2 -ci "${shell_scripts[@]}"; fi
 
 # Section: Shell initialization and managed PATH
 if [[ $(uname -s) == Darwin ]]; then
-  homebrew_binary=
-  for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
-    if [[ -x "$candidate" ]]; then
-      homebrew_binary=$candidate
-      break
-    fi
-  done
-
+  # shellcheck source=scripts/lib/bootstrap-macos.sh
+  source "$repo_dir/scripts/lib/bootstrap-macos.sh"
+  homebrew_binary=$(find_homebrew || true)
   if [[ -n "$homebrew_binary" ]]; then
     mkdir -p "$test_dir/home"
     detected_homebrew=$(
@@ -136,23 +118,18 @@ if command -v tmux >/dev/null 2>&1; then
     fi
   done
   HOME="$tmux_home" TMUX_TMPDIR="$tmux_tmp" tmux -L "$socket_name" -f "$repo_dir/tmux/.tmux.conf" new-session -d
-  if [[ $(TMUX_TMPDIR="$tmux_tmp" tmux -L "$socket_name" show-options -gv prefix) != C-g ]]; then
-    printf 'compatibility test: tmux prefix is not C-g\n' >&2
-    exit 1
-  fi
-  if [[ $(TMUX_TMPDIR="$tmux_tmp" tmux -L "$socket_name" show-options -gv status-position) != bottom ]]; then
-    printf 'compatibility test: tmux window tabs are not at the bottom\n' >&2
-    exit 1
-  fi
-  if [[ $(TMUX_TMPDIR="$tmux_tmp" tmux -L "$socket_name" show-options -gv status) != on ]]; then
-    printf 'compatibility test: tmux window tabs are not a single visible row\n' >&2
-    exit 1
-  fi
-  if TMUX_TMPDIR="$tmux_tmp" tmux -L "$socket_name" list-keys -T prefix | grep -Eq -- '-T[[:space:]]+prefix[[:space:]]+C-a[[:space:]]'; then
+  test_tmux() { TMUX_TMPDIR="$tmux_tmp" tmux -L "$socket_name" "$@"; }
+  for expected in 'prefix C-g' 'status-position bottom' 'status on'; do
+    if [[ $(test_tmux show-options -gv "${expected% *}") != "${expected#* }" ]]; then
+      printf 'compatibility test: tmux must set %s\n' "$expected" >&2
+      exit 1
+    fi
+  done
+  if test_tmux list-keys -T prefix | grep -Eq -- '-T[[:space:]]+prefix[[:space:]]+C-a[[:space:]]'; then
     printf 'compatibility test: tmux still binds C-a in the prefix table\n' >&2
     exit 1
   fi
-  TMUX_TMPDIR="$tmux_tmp" tmux -L "$socket_name" kill-server
+  test_tmux kill-server
   rm -rf "$tmux_tmp"
   tmux_tmp=
 fi

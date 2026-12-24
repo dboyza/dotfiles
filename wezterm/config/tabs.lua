@@ -46,11 +46,12 @@ return function(wezterm, config, platform, protocol, palette, tab_info)
     return ok and type(result) == 'table' and result or nil
   end
 
-  local function overlay_fresh(reply, title)
-    return protocol.fresh(reply, title, os.time())
+  -- Section: Atomic snapshots and request consumption
+  local function snapshot_tab(id, index, active, hints)
+    return { id = id, index = index, active = active, label = hints.label, alert = hints.alert, branch = hints.branch,
+      path = hints.path, progress = hints.progress, progress_state = hints.progress_state }
   end
 
-  -- Section: Atomic snapshots and request consumption
   local function publish_floating_tabs(window_id, tabs)
     local title = overlay_title(window_id)
     local now = os.time()
@@ -138,9 +139,7 @@ return function(wezterm, config, platform, protocol, palette, tab_info)
     local tabs = {}
     for _, tab in ipairs(window:mux_window():tabs_with_info()) do
       local hints = refresh and tab_info.describe(tab) or tab_info.stored(tab)
-      table.insert(tabs, { id = tab.tab:tab_id(), index = tab.index, active = tab.is_active, label = hints.label,
-        alert = hints.alert, branch = hints.branch, path = hints.path,
-        progress = hints.progress, progress_state = hints.progress_state })
+      table.insert(tabs, snapshot_tab(tab.tab:tab_id(), tab.index, tab.is_active, hints))
     end
     publish_floating_tabs(window:mux_window():window_id(), tabs)
   end
@@ -159,7 +158,7 @@ return function(wezterm, config, platform, protocol, palette, tab_info)
       end
     end
     publish_window_floating_tabs(window, true)
-    local ready = overlay_fresh(overlay_read('ready-' .. key .. '.json'), title)
+    local ready = protocol.fresh(overlay_read('ready-' .. key .. '.json'), title, os.time())
     local overrides = window:get_config_overrides() or {}
     local show_native = not ready
     if overrides.enable_tab_bar ~= show_native then
@@ -176,9 +175,8 @@ return function(wezterm, config, platform, protocol, palette, tab_info)
         local snapshot = {}
         for _, item in ipairs(tabs) do
           local hints = tab_info.cached(item.tab_id, item.active_pane, item.tab_title)
-          table.insert(snapshot, { id = item.tab_id, index = item.tab_index, active = item.is_active, label = hints.label,
-            alert = tab_info.alert(item.tab_id, item.is_active) or nil, branch = hints.branch, path = hints.path,
-            progress = hints.progress, progress_state = hints.progress_state })
+          hints.alert = tab_info.alert(item.tab_id, item.is_active) or nil
+          table.insert(snapshot, snapshot_tab(item.tab_id, item.tab_index, item.is_active, hints))
         end
         publish_floating_tabs(window:window_id(), snapshot)
         return overlay_title(window:window_id())

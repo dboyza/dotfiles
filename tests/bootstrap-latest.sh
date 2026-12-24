@@ -115,11 +115,6 @@ cat >"$fake_bin/PlistBuddy" <<'EOF'
 printf 'false\n'
 EOF
 
-cat >"$fake_bin/jq" <<'EOF'
-#!/usr/bin/env bash
-exit 0
-EOF
-
 cat >"$fake_bin/node" <<'EOF'
 #!/usr/bin/env bash
 if [[ "$#" == 1 && "$1" == "$DOTFILES_REPO/scripts/install-herdr-plugins.mjs" ]]; then
@@ -161,20 +156,16 @@ ln -s "$BOOTSTRAP_TEST_NOOP" "$BOOTSTRAP_HOMEBREW"
 INSTALLER
 EOF
 
-chmod +x "$fake_bin/nix" "$fake_bin/uname" "$fake_bin/grep" "$fake_bin/getent" "$fake_bin/sudo" "$fake_bin/curl" \
-  "$fake_bin/node" "$fake_bin/pi" "$fake_bin/tmux" "$fake_bin/PlistBuddy" "$fake_bin/jq" "$fake_bin/noop" "$generation/activate"
-
 cat >"$fake_bin/wezterm-gui" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 printf 'passed\n' >"${DOTFILES_WEZTERM_CHECK_RESULT:?}"
 EOF
-chmod +x "$fake_bin/wezterm-gui"
+chmod +x "$fake_bin"/* "$generation/activate"
 
-for command_name in brew claude codex gh herdr kubectl nvim opencode pre-commit starship terraform uv wezterm; do
+for command_name in brew claude codex gh herdr jq kubectl nvim opencode pre-commit starship terraform uv wezterm xcode-select; do
   ln -s "$fake_bin/noop" "$fake_bin/$command_name"
 done
-ln -s "$fake_bin/noop" "$fake_bin/xcode-select"
 
 # Section: Fixture wiring and preserved user data
 export BOOTSTRAP_TEST_ACTIVATED="$test_dir/activated"

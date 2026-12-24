@@ -66,6 +66,19 @@ def validate_status(status):
     return status
 
 
+def read_status(cli):
+    return validate_status(json.loads(run([cli, "status", "--json"])))
+
+
+def is_native_hold(entry):
+    """Holds from agent hooks, excluding manual ones and this poller's fallbacks."""
+    key = entry.get("key") if isinstance(entry, dict) else None
+    return (
+        isinstance(key, str) and not KEY_PATTERN.fullmatch(key) and not key.startswith("hold:")
+        and entry.get("tool") in ("codex", "claude-code") and entry.get("origin") in ("hook", "sniffed")
+    )
+
+
 # Section: Process identity and socket ownership
 def process_snapshot(text):
     """Validate a complete ps read and retain birth times to detect reused PIDs."""
@@ -245,16 +258,9 @@ def stale_agent_holds(status, process_text, sessions, codex_home, starts=None):
     }
     stale = {}
     for entry in status.get("assertions", []):
-        if not isinstance(entry, dict):
+        if not is_native_hold(entry):
             continue
-        key, tool, pid = entry.get("key"), entry.get("tool"), entry.get("pid")
-        if (
-            tool not in ("codex", "claude-code")
-            or entry.get("origin") not in ("hook", "sniffed")
-            or not isinstance(key, str) or KEY_PATTERN.fullmatch(key)
-            or key.startswith("hold:")
-        ):
-            continue
+        key, tool, pid = entry["key"], entry["tool"], entry.get("pid")
         if type(pid) is int and pid > 0 and pid not in live_pids:
             stale[key] = "owning process exited"
             continue
@@ -264,7 +270,6 @@ def stale_agent_holds(status, process_text, sessions, codex_home, starts=None):
             continue
         if tool == "codex" and (match := SESSION_KEY.fullmatch(key)):
             activity = codex_session_state(codex_home, match[1])
-            touched = entry.get("lastActivityAt", entry.get("acquiredAt"))
             if activity is None or not number(touched):
                 continue
             touched += APPLE_EPOCH_SECONDS
@@ -284,7 +289,6 @@ def stale_agent_holds(status, process_text, sessions, codex_home, starts=None):
             ):
                 # A start hook can precede Claude's busy-status write.
                 updated = session.get("statusUpdatedAt")
-                touched = entry.get("lastActivityAt", entry.get("acquiredAt"))
                 if number(updated) and number(touched) and updated / 1000 >= touched + APPLE_EPOCH_SECONDS:
                     stale[key] = "Claude session is idle"
     return stale
@@ -300,7 +304,7 @@ def release_hold(cli, key):
         run([cli, "release", key])
     except RuntimeError:
         # Stop hooks and the daemon's exit watcher may win the release race.
-        latest = validate_status(json.loads(run([cli, "status", "--json"])))
+        latest = read_status(cli)
         if not any(entry["key"] == key for entry in latest["assertions"]):
             return
         raise
@@ -311,14 +315,10 @@ def native_coverage(status, stale, peers=None):
     covered = set()
     now = datetime.now(timezone.utc).timestamp() - APPLE_EPOCH_SECONDS
     for entry in status["assertions"]:
-        if not isinstance(entry, dict):
+        if not is_native_hold(entry) or entry["key"] in stale:
             continue
-        key, pid, tool = entry.get("key"), entry.get("pid"), entry.get("tool")
-        if (
-            not isinstance(key, str) or KEY_PATTERN.fullmatch(key) or key in stale
-            or key.startswith("hold:") or entry.get("origin") not in ("hook", "sniffed")
-            or type(pid) is not int or pid <= 0 or tool not in ("codex", "claude-code")
-        ):
+        pid, tool = entry.get("pid"), entry["tool"]
+        if type(pid) is not int or pid <= 0:
             continue
         expires = entry.get("expiresAt")
         # A nearly expired hold cannot cover active work until our next tick.
@@ -371,7 +371,7 @@ def reconcile(cli, active, status, dry_run=False, uncertain=(), stale=None, peer
             # The CLI can warn that --pid died yet acquire under an ancestor PID.
             # Remove that unintended fallback instead of treating exit 0 as success.
             try:
-                latest = validate_status(json.loads(run([cli, "status", "--json"])))
+                latest = read_status(cli)
                 wrong = next((a for a in latest["assertions"] if a["key"] == key and a.get("pid") != pid), None)
                 if wrong:
                     release_hold(cli, key)
@@ -393,7 +393,7 @@ def reconcile(cli, active, status, dry_run=False, uncertain=(), stale=None, peer
                         continue
                     # Recheck each hold immediately before releasing it, not once
                     # for the whole batch: another turn can start between keys.
-                    latest = validate_status(json.loads(run([cli, "status", "--json"])))
+                    latest = read_status(cli)
                     after = {entry["key"]: entry for entry in latest["assertions"]}
                     if latest["paused"]:
                         paused = True
@@ -410,7 +410,7 @@ def reconcile(cli, active, status, dry_run=False, uncertain=(), stale=None, peer
                     tool = key.split(":", 1)[0]
                     if active.get(pid) == tool and (tool, pid) in covered:
                         # Check at the actual handoff, after any other CLI calls.
-                        latest = validate_status(json.loads(run([cli, "status", "--json"])))
+                        latest = read_status(cli)
                         if latest["paused"]:
                             paused = True
                             break
@@ -531,7 +531,7 @@ def poll_lock(path):
 
 def poll_once(cli, dry_run):
     # Observe and validate first. Failed observations must never release protection.
-    status = validate_status(json.loads(run([cli, "status", "--json"])))
+    status = read_status(cli)
     if status["paused"]:
         return {"paused": True, "active": {}, "acquired": [], "released": []}
     process_text, starts = process_snapshot(run(["/bin/ps", "-axo", "pid=,uid=,lstart=,comm="]))

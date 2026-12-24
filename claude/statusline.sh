@@ -3,14 +3,24 @@
 input=$(cat)
 
 # Section: Session fields from Claude Code's JSON payload
-model=$(jq -r '.model.display_name // .model.id // "?"' <<<"$input")
-effort=$(jq -r '.effort.level // empty' <<<"$input")
-thinking=$(jq -r 'if .thinking.enabled == false then "off" elif .thinking.enabled == true then "on" else empty end' <<<"$input")
-dir=$(jq -r '.workspace.current_dir // .cwd // empty' <<<"$input")
+{
+  read -r model
+  read -r effort
+  read -r thinking
+  read -r dir
+  read -r ctx
+  read -r five
+  read -r week
+} < <(jq -r '
+  def percent: if . then round else "" end;
+  (.model.display_name // .model.id // "?"),
+  (.effort.level // ""),
+  (.thinking.enabled | if . == false then "off" elif . == true then "on" else "" end),
+  (.workspace.current_dir // .cwd // ""),
+  (.context_window.used_percentage | percent),
+  (.rate_limits.five_hour.used_percentage | percent),
+  (.rate_limits.seven_day.used_percentage | percent)' <<<"$input")
 folder=$(basename "${dir:-$PWD}")
-ctx=$(jq -r '.context_window.used_percentage // empty | round' <<<"$input")
-five=$(jq -r '.rate_limits.five_hour.used_percentage // empty | round' <<<"$input")
-week=$(jq -r '.rate_limits.seven_day.used_percentage // empty | round' <<<"$input")
 
 # Section: Usage coloring
 # Green below 50%, yellow below 80%, red from 80%.

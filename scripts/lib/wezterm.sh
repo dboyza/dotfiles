@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
 # Locate WezTerm executables and verify configuration with an explicit Lua verdict.
 
-find_wezterm() {
-  if command -v wezterm >/dev/null 2>&1; then
-    command -v wezterm
-  elif [[ -x /Applications/WezTerm.app/Contents/MacOS/wezterm ]]; then
-    printf '%s\n' /Applications/WezTerm.app/Contents/MacOS/wezterm
-  else
-    return 1
-  fi
-}
-
 # macOS's CLI delegates GUI/configuration commands without waiting for them.
 # Tests need the foreground executable so assertions finish before cleanup.
 find_wezterm_gui() {

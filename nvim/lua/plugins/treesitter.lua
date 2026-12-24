@@ -40,11 +40,7 @@ return {
       })
 
       vim.api.nvim_create_autocmd("FileType", {
-        callback = function()
-          if vim.treesitter and vim.treesitter.start then
-            pcall(vim.treesitter.start)
-          end
-        end,
+        callback = function() pcall(vim.treesitter.start) end,
       })
     end,
   },

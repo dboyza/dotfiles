@@ -27,7 +27,8 @@ let
       --manifest ${./macos-apps.json} --mas "${config.homebrew.prefix}/bin/mas" \
       --home ${pkgs.lib.escapeShellArg homeDirectory} --brew "$brew_binary" "$@"
   '';
-  runAppInstaller = "/usr/bin/sudo -H --user=${pkgs.lib.escapeShellArg username} -- ${appInstaller}";
+  asUser = "/usr/bin/sudo -H --user=${pkgs.lib.escapeShellArg username} --";
+  runAppInstaller = "${asUser} ${appInstaller}";
 in
 {
   nixpkgs.config = { inherit allowUnfreePredicate; };
@@ -184,9 +185,9 @@ in
   system.activationScripts.postActivation.text = pkgs.lib.mkAfter ''
     ${runAppInstaller}
     # Keep user-owned runtimes available without upgrading them or replacing PATH links.
-    /usr/bin/sudo -H --user=${pkgs.lib.escapeShellArg username} -- \
+    ${asUser} \
       ${config.homebrew.prefix}/bin/uv python install --no-bin 3.11 3.12 3.13 3.14
-    /usr/bin/sudo -H --user=${pkgs.lib.escapeShellArg username} -- \
+    ${asUser} \
       /bin/bash ${pkgs.lib.escapeShellArg "${repoDirectory}/scripts/install-wezterm-floating-tabs.sh"}
   '';
 
