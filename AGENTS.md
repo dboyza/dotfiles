@@ -68,6 +68,7 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 - Keep MacBook-safe Command aliases for clipboard and Page Up or Page Down behavior while retaining the portable bindings for external keyboards.
 
 - On macOS, route image-only Command+V paste to the application's Control+V handler and preserve normal terminal paste for text and copied file paths.
+  Paste text before probing clipboard formats, because dictation apps such as OpenSuperWhisper restore the old clipboard within 100 ms.
   Keep plain Control+V unbound in tmux's root table, including on configuration reload.
 
 - Use Option+Left/Right for word movement and Command+Left/Right for Home/End on macOS.

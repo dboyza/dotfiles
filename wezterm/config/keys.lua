@@ -12,6 +12,9 @@ return function(wezterm, config, platform)
   -- Image-only pastes go to the application as Control+V; text and file paths paste normally.
   local function macos_paste_clipboard()
     return wezterm.action_callback(function(window, pane)
+      -- Paste before the slow probe: dictation apps restore the old clipboard within 100 ms.
+      -- Image-only clipboards contain no text, so this paste does nothing for them.
+      window:perform_action(act.PasteFrom('Clipboard'), pane)
       -- Inspect formats only; the application reads the image itself on Control+V.
       local called, success, kind = pcall(wezterm.run_child_process, {
         '/usr/bin/osascript', '-l', 'JavaScript', '-e', [[
@@ -28,8 +31,6 @@ return function(wezterm, config, platform)
       })
       if called and success and kind:match('^image%s*$') then
         window:perform_action(send('v', 'CTRL'), pane)
-      else
-        window:perform_action(act.PasteFrom('Clipboard'), pane)
       end
     end)
   end

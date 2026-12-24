@@ -8,6 +8,7 @@ for _, triple in ipairs({ 'aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64
   local probe_result = 'text\n'
   local probe_success = true
   local probe_throws = false
+  local performed
   local actions = setmetatable({}, {
     __index = function(_, name)
       return function(value) return { name = name, value = value } end
@@ -29,6 +30,7 @@ for _, triple in ipairs({ 'aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64
     run_child_process = function(command)
       if command[1] ~= '/usr/bin/osascript' then return false, '', '' end
       clipboard_probe = command[5]
+      assert(performed and performed.name == 'PasteFrom', 'text must paste before the clipboard probe')
       if probe_throws then error('clipboard unavailable') end
       return probe_success, probe_result, ''
     end,
@@ -148,14 +150,13 @@ for _, triple in ipairs({ 'aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64
     sent_key('RightArrow', 'ALT', 'RightArrow', 'CTRL')
     sent_key('UpArrow', 'CMD', 'Home', 'CTRL')
     sent_key('DownArrow', 'CMD', 'End', 'CTRL')
-    local performed
     local pane = {}
     local window = { perform_action = function(_, action, target)
       assert(target == pane, 'paste must target the original pane')
       performed = action
     end }
     for _, kind in ipairs({ 'text\n', 'image\n', '', 'unexpected\n' }) do
-      probe_result = kind
+      probe_result, performed = kind, nil
       binding('v', 'CMD')(window, pane)
       if kind == 'image\n' then
         assert(performed.name == 'SendKey' and performed.value.key == 'v' and performed.value.mods == 'CTRL')
