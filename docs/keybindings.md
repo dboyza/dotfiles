@@ -111,7 +111,7 @@ Press `Esc Esc` to leave Terminal mode before using Normal-mode shortcuts.
 
 WezTerm passes `Control+Shift+P`, `Control+Shift+F`, `Control+Shift+Up/Down`, and `Control+-` to foreground applications so Pi can use its model, transcript, and undo bindings.
 On Windows/WSL, Pi additionally provides platform-specific alternatives such as `Alt+P`, `Control+F`, and `Alt+Z` on WSL or `Control+Z` on Windows.
-This repository does not replace agent applications' keymaps or reactivate archived Pi extensions.
+This repository does not replace agent applications' keymaps.
 Use each application's shortcut help for its current model-specific, mode-specific, or extension-provided actions.
 
 ## Changes and maintenance

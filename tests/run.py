@@ -11,7 +11,6 @@ REPO = Path(__file__).resolve().parent.parent
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--archive', action='store_true', help='Include inactive Pi extension checks')
     parser.add_argument('--strict', action='store_true', help='Fail if any prerequisite is unavailable')
     args = parser.parse_args()
     # Section: Suite selection
@@ -35,10 +34,6 @@ def main():
         ('live configuration links', ['bash', 'tests/live-config.sh']),
     ]
     results = []
-    if args.archive:
-        suites.append(('archived Pi extensions', ['node', '--test', 'tests/pi-statusline.test.mjs', 'tests/pi-scroll.test.mjs']))
-    else:
-        results.append(('archived Pi extensions (opt in with --archive)', 'SKIPPED'))
     # Section: Execution and explicit coverage outcomes
     for name, command in suites:
         print(f'\nRunning {name}', flush=True)

@@ -44,7 +44,6 @@ exit 0
         result = self.run_checks('skipped', '--strict')
         self.assertEqual(result.returncode, 0)
         self.assertIn('SKIPPED     bootstrap', result.stdout)
-        self.assertIn('SKIPPED     archived Pi extensions', result.stdout)
 
     def test_missing_prerequisites_are_explicit_and_strictly_enforced(self):
         for mode in ('unavailable', 'partial'):
@@ -53,11 +52,6 @@ exit 0
                 self.assertEqual(result.returncode, 0)
                 self.assertIn('UNAVAILABLE bootstrap', result.stdout)
                 self.assertEqual(self.run_checks(mode, '--strict').returncode, 1)
-
-    def test_archive_is_explicitly_selected(self):
-        result = self.run_checks('pass', '--archive')
-        self.assertEqual(result.returncode, 0)
-        self.assertIn('PASSED      archived Pi extensions', result.stdout)
 
 
 if __name__ == '__main__':

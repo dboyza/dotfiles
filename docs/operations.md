@@ -105,7 +105,6 @@ node scripts/dotfiles-tool.mjs --update-only codex
 ```
 
 Pi runs with factory defaults.
-Previous customizations are retained under `pi/archive/`; their optional checks run with `./tests/run.sh --archive`.
 
 ## Enable the Claude Code status line
 

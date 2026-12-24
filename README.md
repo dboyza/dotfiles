@@ -61,7 +61,7 @@ Linux desktop installations receive WezTerm, GCC, and common X11 and Wayland cli
 WSL receives Windows WezTerm, a Windows font installation, and UTF-8-safe Windows clipboard helpers.
 macOS receives WezTerm through Homebrew and system integration through nix-darwin.
 
-Pi uses factory defaults; previous extensions, model overrides, and themes are kept in `pi/archive/` and are not deployed.
+Pi uses factory defaults without custom extensions, model overrides, or themes from this repository.
 Its settings declare pinned web-access, Codex fast-mode, and OpenAI server-compaction packages.
 The server-compaction extension is experimental and sends relevant compaction and continuity data to OpenAI.
 
@@ -94,7 +94,6 @@ If a check or update fails, the launcher starts the installed version, and simul
 Use `DOTFILES_TOOL_UPDATE=0 codex` to skip the update check for a launch; the same variable works with every tool.
 The bypass requires a previously installed version.
 To install or update without starting a session, run `node scripts/dotfiles-tool.mjs --update-only codex` from the checkout, substituting any of the five tool names.
-Archived Pi customizations require an explicit opt-in and a fresh compatibility check before reactivation.
 
 Homebrew provides the remaining macOS command-line tools, including Node.js, from `nix/homebrew.nix`.
 Bootstrap installs missing Brew packages without upgrading existing ones.
@@ -142,7 +141,7 @@ Use the [code map and editing guide](docs/code-map.md) to locate behavior, under
 | `nix/homebrew.nix` | Declares macOS command-line dependencies and the font cask. |
 | `scripts/dotfiles-tool.mjs` | Installs, updates, and launches agent tools. |
 | `agents/` | Stores shared coding-agent instructions and skills. |
-| `pi/` | Stores active default settings and a separate inactive customization archive. |
+| `pi/` | Stores the active Pi settings and their guide. |
 | `claude/` | Stores the Claude Code status line script. |
 | `herdr/`, `nvim/`, `starship/`, `tmux/`, `wezterm/`, `zsh/` | Store application configuration. |
 | `scripts/` | Contains shared clipboard dispatch, WSL transport, and Windows integration helpers. |
@@ -171,4 +170,3 @@ Store personal data and secrets in a separate encrypted backup.
 ## License
 
 These dotfiles are available under the [MIT License](LICENSE).
-The reference screenshots in `agents/skills/readme-creation/.lavish/wezterm-inspiration/` belong to their creators, listed in its `sources.json`, and are not covered by this license.
