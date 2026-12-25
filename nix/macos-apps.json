@@ -44,10 +44,10 @@
   {
     "bundle": "strafe.app",
     "id": "com.rileycx.strafe",
-    "url": "https://codeload.github.com/rileycx/strafe/zip/37ec57e0dd7ae91c22225bc36bf5cd210ff9cba7",
-    "sha256": "f7b0985469aaa2402754dea18ec77caf6c074205bc9802429165664335e36d3c",
+    "url": "https://codeload.github.com/rileycx/strafe/zip/982c94357165edff7c114fc5572761948d432d3f",
+    "sha256": "921eb5c9454219d983b8d62e2a7077c7e1b432d81469361c540a498d94fd1ff0",
     "minimum_macos": "15.0",
-    "source_directory": "strafe-37ec57e0dd7ae91c22225bc36bf5cd210ff9cba7",
+    "source_directory": "strafe-982c94357165edff7c114fc5572761948d432d3f",
     "build": "strafe"
   }
 ]

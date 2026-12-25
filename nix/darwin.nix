@@ -74,6 +74,7 @@ in
         magnification = false;
         mineffect = "genie";
         minimize-to-application = true;
+        mru-spaces = false; # Keep desktops in a fixed order for swipe navigation.
         orientation = "bottom";
         show-recents = false;
         showAppExposeGestureEnabled = true;

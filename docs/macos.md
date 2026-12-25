@@ -55,6 +55,7 @@ Apple's Command Line Tools are required, but the full Xcode application is not.
    Missing Strafe installations are built from checksum-verified, pinned source for Apple Silicon or Intel and require macOS 15+ and Apple's Swift 6.3+ toolchain.
    After its first installation, open `~/Applications/strafe.app`, grant Accessibility access in System Settings, then quit and reopen Strafe.
    Existing Strafe installations are skipped, preserving their signatures and permissions.
+   To pick up a changed Strafe pin, quit Strafe, move the old app aside, rerun `./bootstrap.sh`, then remove and re-add its Accessibility entry.
    Python 3.11, 3.12, 3.13, and 3.14 are installed through uv in your user account without upgrading existing runtimes or replacing executable links.
    Select a runtime with `uv run --python 3.12 python`, substituting the desired version.
    Homebrew continues to provide the default Python 3.14; an existing Python.org installation is left alone and is not recreated.
@@ -120,6 +121,7 @@ Edit `system.defaults` in [`nix/darwin.nix`](../nix/darwin.nix) to manage macOS 
 The checked-in settings capture appearance, text input, Dock and Finder behavior, window management, widgets, menu-bar clock and battery percentage, mouse and trackpad behavior, guest login, automatic macOS updates, and Activity Monitor preferences.
 Finder opens new windows in the home folder with list view, path and status bars, and folders sorted first.
 The Dock hides automatically, omits recent apps, and uses its bottom-right hot corner for Quick Note.
+Desktops keep a fixed order instead of rearranging by most recent use.
 Tap-to-click and three-finger dragging are disabled; two-finger secondary click is enabled.
 Touch ID approves `sudo` through `/etc/pam.d/sudo_local`, including inside tmux and Herdr; the password prompt remains the fallback.
 
@@ -158,7 +160,8 @@ An absent key does not prove a feature is disabled: macOS can supply defaults or
 | Menu bar | Saved clock preferences and battery percentage are managed; the observed Now Playing value is outside the pinned option's supported mapping and is not converted. |
 | Mouse and trackpad | Supported saved click, tracking, scrolling, and gesture settings are managed; device-specific driver settings remain unmanaged. |
 | Keyboard and language | Existing Control+Arrow integration remains managed; the U.S. input source, language/region, dictation, text replacements, and other shortcuts are not imported. |
-| Screenshots and Spaces | No explicit values for the supported options were found; existing behavior remains unmanaged. |
+| Spaces | Automatic rearranging by most recent use is disabled; other Spaces options remain unmanaged. |
+| Screenshots | No explicit values for the supported options were found; existing behavior remains unmanaged. |
 | Login and updates | Guest login is disabled and automatic macOS installation is enabled; account identities and update runtime state are not imported. |
 | Activity Monitor | Opening its main window and showing My Processes are managed. |
 | Power | AC sleep settings were inspected; battery-specific values were not available, so global sleep options are not used to extrapolate them. |
