@@ -98,6 +98,16 @@ class ZshSessionTests(unittest.TestCase):
         self.assertNotRegex(self.output, rb"(folder\S*|one|two), ", "ls must not print a comma-separated list")
         self.assertRegex(self.output, rb"\x1b\[[0-9;]*34mfolder", "ls must color directories")
 
+    @unittest.skipUnless(sys.platform == "darwin", "gls is only used on macOS")
+    def test_ls_prefers_gnu_ls_on_macos(self):
+        self.start()
+        gls = self.home / ".local/bin/gls"
+        gls.write_text('#!/bin/sh\necho "gnu:$*:$LS_COLORS"\n')
+        gls.chmod(0o755)
+        self.run_command("exec zsh -d -i", b"exec")
+        self.run_command("ls folder; print do''ne", b"done")
+        self.assertIn(b"gnu:--color=auto folder:di=34:", self.output)
+
     # Section: Terminal marks
     def test_wezterm_marks_report_prompts_status_directory_and_long_commands(self):
         self.start(WEZTERM_PANE="1")

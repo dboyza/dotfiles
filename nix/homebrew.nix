@@ -11,6 +11,7 @@
     "bat"
     "bind"
     "btop"
+    "coreutils" # Provides gls for the ls alias.
     "curl"
     "direnv"
     "fastfetch"

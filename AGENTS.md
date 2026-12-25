@@ -268,6 +268,7 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 ## Shell, clipboard, and multiplexers
 
 - Keep the default Zsh `ls` alias in its normal listing layout without `-m`, preserving platform-specific color flags.
+  On macOS, prefer Homebrew's GNU `gls` for compact columns with Apple's colors, and fall back to `/bin/ls` without it.
 
 - Expose Zsh plugin scripts through managed paths under `~/.config/zsh/plugins`; Home Manager profiles do not reliably link package-specific top-level `share` directories.
 
