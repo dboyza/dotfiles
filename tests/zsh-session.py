@@ -91,6 +91,13 @@ class ZshSessionTests(unittest.TestCase):
         self.copied(b"alpha beta\x1b[H" + SELECT_RIGHT * 3, "alp")
         self.copied(b"alpha beta\x1bOH" + SELECT_WORD_RIGHT, "alpha ")
 
+    # Section: Aliases
+    def test_ls_keeps_its_normal_layout_and_colors(self):
+        self.start()
+        self.run_command("mkdir folder; : >one; : >two; ls; print do''ne", b"done")
+        self.assertNotRegex(self.output, rb"(folder\S*|one|two), ", "ls must not print a comma-separated list")
+        self.assertRegex(self.output, rb"\x1b\[[0-9;]*34mfolder", "ls must color directories")
+
     # Section: Terminal marks
     def test_wezterm_marks_report_prompts_status_directory_and_long_commands(self):
         self.start(WEZTERM_PANE="1")
