@@ -7,6 +7,11 @@ if [[ $(uname -s) != Darwin ]]; then
   exit 0
 fi
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# WezTerm Custom draws its own tabs, so the companion only matters without it.
+if [[ -d "$HOME/Applications/WezTerm Custom.app" && ${1:-} != --force ]]; then
+  printf 'WezTerm Custom has built-in floating tabs; skipping the companion.\n'
+  exit 0
+fi
 # Section: Installed identity and freshness
 app_dir="$HOME/Applications/WezTerm Floating Tabs.app"
 state_dir="$HOME/.local/state/dotfiles/wezterm-floating-tabs"

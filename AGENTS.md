@@ -226,7 +226,12 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 
 - Use a UTF-8 WezTerm loader on Windows that watches and loads the checkout path without requiring Windows symlink privileges.
 
-- On macOS, use the repository's native `WezTerm Floating Tabs` companion to place clickable numbered badges and a clock across each visible window's upper edge.
+- On this user's Mac, WezTerm Custom is the main terminal: a local fork in `~/code/wezterm-floating` with the floating tabs built in, loading this repository's configuration.
+  Build, upgrade, and roll it back from that checkout; its launchers in `~/.local/bin` precede Homebrew's `wezterm`.
+  Keep the regular WezTerm cask and the companion working as the fallback and for Macs without the fork, and skip building the companion when WezTerm Custom is installed.
+  Keep the fork's badges, clock, and interactions identical to the companion's.
+
+- On macOS without WezTerm Custom, use the repository's native `WezTerm Floating Tabs` companion to place clickable numbered badges and a clock across each visible window's upper edge.
   Keep its Accessibility grant interactive; never request Screen Recording or read terminal contents.
   Sign the helper with the persistent `dotfiles local code signing` certificate in the dedicated `dotfiles-codesign` keychain so rebuilds keep the grant, falling back to ad-hoc signing only if that fails.
   An enabled Accessibility entry can retain an old ad-hoc code signature after rebuilding; recover with a helper-only `tccutil reset Accessibility com.dboyza.wezterm-floating-tabs`, then a fresh manual grant.

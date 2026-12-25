@@ -215,7 +215,8 @@ git pull --ff-only
 ./bootstrap.sh
 ```
 
-macOS uses WezTerm's nightly build; the last stable release dates from February 2024.
+When WezTerm Custom is installed, it is the main terminal; see [WezTerm Custom](#wezterm-custom) for its upgrades.
+The regular WezTerm uses the nightly build; the last stable release dates from February 2024.
 Activation skips an existing WezTerm, so update it explicitly:
 
 ```sh
@@ -226,7 +227,25 @@ To move an existing stable installation to nightly, run `brew uninstall --cask w
 
 See [operations](operations.md) for non-mutating checks, testing, and recovery.
 
+## WezTerm Custom
+
+WezTerm Custom is a local build of WezTerm nightly with the floating tabs built in, so it needs no companion app or Accessibility permission.
+Its source and guide live in `~/code/wezterm-floating`, outside this repository, and bootstrap does not install it.
+It loads the same `~/.wezterm.lua`, and its `wezterm` launchers in `~/.local/bin` come before Homebrew's.
+
+An **↑ Update** button appears beside the tabs when a newer nightly is out.
+To upgrade from a shell instead, run:
+
+```sh
+~/code/wezterm-floating/floating-tabs/upgrade.sh
+```
+
+Add `--rollback` to return to the previous build.
+The regular WezTerm stays installed as a fallback, using the companion described below.
+
 ## Floating WezTerm tabs
+
+This section covers the regular WezTerm; WezTerm Custom has the same tabs and clock without the companion.
 
 The native `WezTerm Floating Tabs` companion places clickable tab numbers above each visible WezTerm window, straddling its lavender border, with the clock centered above the same window.
 The + button after the last tab creates a new tab using the same action as `Control+Shift+T`.
@@ -249,6 +268,7 @@ WezTerm's window corners are square on macOS, so the lavender outline runs edge 
 Other applications do not get overlays.
 
 macOS activation builds the helper from `wezterm/floating-tabs/main.swift` using Apple's Command Line Tools and installs it into `~/Applications/WezTerm Floating Tabs.app`.
+Activation skips this step when WezTerm Custom is installed; add `--force` below to update the companion anyway.
 To install or update it without activating the rest of the dotfiles, run:
 
 ```sh
