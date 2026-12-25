@@ -5,8 +5,8 @@ One bootstrap command installs the configured tools, activates tracked configura
 
 ![WezTerm on macOS with a translucent dark background, lavender rounded border, floating numbered tab, and centered clock](docs/images/wezterm-macos.png)
 
-WezTerm on macOS with the floating-tabs companion enabled.
-Windows and Linux use the native numbered tab bar and centered clock.
+WezTerm Custom on macOS, with floating tabs built in.
+Windows has a matching companion, and Linux uses the native numbered tab bar and centered clock.
 
 Sections:
 
@@ -59,7 +59,7 @@ The shared environment includes:
 
 Linux desktop installations receive WezTerm, GCC, and common X11 and Wayland clipboard tools.
 WSL receives Windows WezTerm, a Windows font installation, and UTF-8-safe Windows clipboard helpers.
-macOS receives WezTerm through Homebrew and system integration through nix-darwin.
+macOS receives system integration through nix-darwin and [WezTerm Custom](docs/macos.md#wezterm-custom), built from source.
 
 ## Common Workflows
 

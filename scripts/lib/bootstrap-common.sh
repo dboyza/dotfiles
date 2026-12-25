@@ -188,6 +188,8 @@ verify_wezterm_configuration() {
   fi
 
   if ! find_wezterm_gui >/dev/null; then
+    # macOS builds its terminal last, and that build checks this configuration itself.
+    [[ "$os" != Darwin ]] || return 0
     printf 'bootstrap: WezTerm executable is missing\n' >&2
     return 1
   fi

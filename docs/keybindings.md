@@ -52,8 +52,8 @@ On macOS and Windows, the floating-tab companion places clickable numbered tabs 
 Click the + button after the last floating tab to create a tab with the same action as `Control+Shift+T`.
 Existing tab shortcuts continue to work.
 Linux uses the built-in numbered tab bar.
-On macOS and Windows, it remains the fallback in fullscreen and whenever the companion cannot draw safely.
-See [macOS floating tabs](macos.md#floating-wezterm-tabs) for the one-time Accessibility setup and [Windows floating tabs](windows-wsl.md#floating-wezterm-tabs-and-clock) for Windows installation.
+On macOS and Windows, it remains the fallback in fullscreen and whenever floating tabs have no room.
+See [macOS floating tabs](macos.md#floating-wezterm-tabs) for what they can do and [Windows floating tabs](windows-wsl.md#floating-wezterm-tabs-and-clock) for Windows installation.
 Herdr prefix `v` toggles Reviewr, `d` detaches, and `?` shows its full shortcut list.
 Herdr also has a native Windows launcher; its Reviewr plugin is supported here only on macOS and Linux/WSL.
 See the [Reviewr guide](neovim.md#reviewr) for its navigator and installation.

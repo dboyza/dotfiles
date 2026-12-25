@@ -15,11 +15,6 @@
     "cask": "theboredteam/boring-notch/boring-notch"
   },
   {
-    "bundle": "WezTerm.app",
-    "id": "com.github.wez.wezterm",
-    "cask": "wezterm@nightly"
-  },
-  {
     "bundle": "Wallper.app",
     "id": "sandimax.Wallper",
     "url": "https://github.com/alxndlk/wallper-app/releases/download/1.11.1/Wallper.zip",

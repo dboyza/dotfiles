@@ -2,12 +2,14 @@
 local wezterm = require 'wezterm'
 local callbacks = {}
 local original_on, original_home = wezterm.on, wezterm.home_dir
--- This suite exercises the native fallback, independent of installed companions.
-wezterm.home_dir = nil
+-- This suite exercises the native fallback, so hide any companion installed on a Windows host.
+local is_windows = wezterm.target_triple:find('windows')
+if is_windows then wezterm.home_dir = nil end
 wezterm.on = function(name, callback) callbacks[name] = callback end
 local source = (os.getenv('DOTFILES_TEST_REPO') or (wezterm.config_dir .. '/..')) .. '/wezterm/.wezterm.lua'
 local config = assert(loadfile(source))(source)
 wezterm.on, wezterm.home_dir = original_on, original_home
+assert(is_windows or config.status_update_interval >= 250, 'only Windows polls for a companion')
 
 -- Section: Display-cell normalization and tab labels
 local function plain(text)

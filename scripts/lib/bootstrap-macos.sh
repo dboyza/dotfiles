@@ -127,3 +127,15 @@ activate_platform() {
     nix "${nix_options[@]}" run "$flake_ref#darwin-rebuild" -- \
     switch --flake "$flake_ref#$profile" --impure
 }
+
+# Section: Terminal
+# The source is private, so another installed WezTerm is enough to finish without it.
+install_wezterm_custom() {
+  "$repo_dir/scripts/install-wezterm-custom.sh" && return
+  if find_wezterm_gui >/dev/null; then
+    printf 'bootstrap: WezTerm Custom was not installed; keeping the WezTerm already on this Mac\n' >&2
+    return 0
+  fi
+  printf 'bootstrap: everything else is set up, but WezTerm is missing; see the message above\n' >&2
+  return 1
+}

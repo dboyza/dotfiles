@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 REPO = Path(__file__).resolve().parents[1]
-CONSUMERS = ("starship/starship.toml", "tmux/.tmux.conf", "wezterm/floating-tabs/main.swift", "wezterm/floating-tabs/windows.cs")
+CONSUMERS = ("starship/starship.toml", "tmux/.tmux.conf", "wezterm/floating-tabs/windows.cs")
 
 
 class PaletteTests(unittest.TestCase):
@@ -46,7 +46,6 @@ class PaletteTests(unittest.TestCase):
         after = self.contents()
         self.assertIn('subtle = "#123456"', after["starship/starship.toml"])
         self.assertIn('status-style "bg=default,fg=#123456"', after["tmux/.tmux.conf"])
-        self.assertIn("srgbRed: 18/255, green: 52/255, blue: 86/255", after["wezterm/floating-tabs/main.swift"])
         self.assertIn("Subtle = Color.FromArgb(18, 52, 86)", after["wezterm/floating-tabs/windows.cs"])
         # Windows reads frame colors as blue, green, red.
         self.assertIn("FrameFocused = 0x563412", after["wezterm/floating-tabs/windows.cs"])

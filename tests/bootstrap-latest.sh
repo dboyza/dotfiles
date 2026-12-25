@@ -165,9 +165,22 @@ cat >"$fake_bin/wezterm-gui" <<'EOF'
 set -euo pipefail
 printf 'passed\n' >"${DOTFILES_WEZTERM_CHECK_RESULT:?}"
 EOF
+
+# Stand in for the private WezTerm Custom download, whose build only creates the app here.
+cat >"$fake_bin/gh" <<'EOF'
+#!/usr/bin/env bash
+[[ "$1 $2" == "repo clone" ]] || exit 0
+printf '%s\n' "$3" >>"$BOOTSTRAP_TEST_CLONES"
+[[ ${BOOTSTRAP_TEST_FAIL_CLONE:-0} == 0 ]] || exit 1
+test -e "$BOOTSTRAP_TEST_REVIEWR" || exit 1
+mkdir -p "$4/floating-tabs"
+printf '#!/bin/sh\nmkdir -p "$HOME/Applications/WezTerm Custom.app"\n' >"$4/floating-tabs/package.sh"
+chmod +x "$4/floating-tabs/package.sh"
+EOF
+export BOOTSTRAP_TEST_CLONES="$test_dir/clones"
 chmod +x "$fake_bin"/* "$generation/activate"
 
-for command_name in brew claude codex gh herdr jq kubectl nvim opencode pre-commit starship terraform uv wezterm xcode-select; do
+for command_name in brew claude codex herdr jq kubectl nvim opencode pre-commit starship terraform uv wezterm xcode-select; do
   ln -s "$fake_bin/noop" "$fake_bin/$command_name"
 done
 
@@ -288,8 +301,13 @@ if [[ -e "$BOOTSTRAP_TEST_NIX_LOG" ]]; then
 fi
 unset BOOTSTRAP_XCODE_SELECT
 
+if [[ -e "$BOOTSTRAP_TEST_CLONES" ]]; then
+  printf 'bootstrap test: only macOS builds WezTerm Custom\n' >&2
+  exit 1
+fi
 rm "$fake_bin/brew"
 "$repo_dir/bootstrap.sh" >/dev/null
+test -d "$fake_home/Applications/WezTerm Custom.app"
 test -e "$BOOTSTRAP_TEST_HOMEBREW_INSTALLED"
 test -x "$fake_bin/brew"
 
@@ -307,5 +325,22 @@ printf 'second zsh config\n' >"$fake_etc/zshrc"
 test "$(readlink "$fake_etc/bashrc")" = "$fake_etc/static/bashrc"
 test -e "$fake_etc/zshrc.before-nix-darwin"
 grep -Fq 'second zsh config' "$fake_etc"/zshrc.before-nix-darwin.*
+# The second run must keep the installed app without downloading anything.
+test "$(wc -l <"$BOOTSTRAP_TEST_CLONES")" -eq 1
+
+# Section: WezTerm Custom without repository access
+rm -rf "$fake_home/Applications/WezTerm Custom.app" "$fake_home/code"
+export BOOTSTRAP_TEST_FAIL_CLONE=1
+output=$("$repo_dir/bootstrap.sh" 2>&1)
+grep -Fq 'keeping the WezTerm already on this Mac' <<<"$output"
+rm "$fake_bin/wezterm-gui" "$fake_bin/wezterm"
+ln -s "$fake_bin/noop" "$fake_bin/rg"
+export BOOTSTRAP_APPLICATIONS_DIR="$test_dir/applications"
+if output=$(PATH="$fake_bin:/usr/bin:/bin:/usr/sbin:/sbin" "$repo_dir/bootstrap.sh" 2>&1); then
+  printf 'bootstrap test: a Mac without any WezTerm must not finish successfully\n' >&2
+  exit 1
+fi
+grep -Fq 'everything else is set up, but WezTerm is missing' <<<"$output"
+grep -Fq 'gh auth login' <<<"$output"
 
 printf 'bootstrap update, Linux, WSL, and macOS behavior passed\n'

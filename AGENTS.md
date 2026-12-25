@@ -174,7 +174,7 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 ## WezTerm and floating tabs
 
 - Preserve Rosé Pine Moon's palette with a deeper `#191724` default background and brighter `#eeecff` default foreground.
-  Keep `theme/palette.json` as the only place colors are defined: WezTerm and Neovim read it at startup, and `scripts/sync-palette.py` regenerates the marked blocks in Starship, tmux, and both floating-tab helpers (`--check` runs in the compatibility tests).
+  Keep `theme/palette.json` as the only place colors are defined: WezTerm and Neovim read it at startup, and `scripts/sync-palette.py` regenerates the marked blocks in Starship, tmux, and the Windows floating-tab companion (`--check` runs in the compatibility tests).
 
 - Keep tmux windows in a single bottom status row and WezTerm's native tab bar at the top, including with one tab.
   Native tabs are the default and fallback; hide them only while a fresh matching companion acknowledgment permits it.
@@ -187,7 +187,7 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 - WezTerm re-evaluates the whole configuration for every `set_config_overrides` call, including the focus border and tab bar fallback, so keep evaluation cheap.
   Build the configuration as a plain table (each `config_builder` assignment costs about 2 ms of validation; the tests still validate strictly) and remember child-process probes in `wezterm.GLOBAL`.
 
-- Install WezTerm nightly on macOS through the `wezterm@nightly` cask; Windows stays on stable `wez.wezterm` because Winget has no nightly package, and Linux uses the nixpkgs build.
+- WezTerm Custom follows WezTerm's nightlies on macOS; Windows stays on stable `wez.wezterm` because Winget has no nightly package, and Linux uses the nixpkgs build.
   Keep the configuration valid on stable 20240203 so the Windows install keeps working.
 
 - Keep every platform on the default OpenGL front end.
@@ -226,45 +226,27 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
 
 - Use a UTF-8 WezTerm loader on Windows that watches and loads the checkout path without requiring Windows symlink privileges.
 
-- On this user's Mac, WezTerm Custom is the main terminal: a local fork in `~/code/wezterm-floating` with the floating tabs built in, loading this repository's configuration.
-  Build, upgrade, and roll it back from that checkout; its launchers in `~/.local/bin` precede Homebrew's `wezterm`.
-  Keep the regular WezTerm cask and the companion working as the fallback and for Macs without the fork, and skip building the companion when WezTerm Custom is installed.
-  Keep the fork's badges, clock, and interactions identical to the companion's.
+- On macOS, use WezTerm Custom: a private fork (`dboyza/wezterm-floating`, checked out at `~/code/wezterm-floating`) with the floating tabs built in, loading this repository's configuration.
+  Keep its pills, clock, upgrades, rollback, and signing in the fork, and never bring back a separate macOS helper or its Accessibility grant.
+  Bootstrap builds it last through `scripts/install-wezterm-custom.sh`, only when it is missing; this repository is public and the fork is not, so failing to download it must not block the rest of the setup.
+  Carry palette changes and the macOS launch size in `config/geometry.lua` over to the fork, which keeps its own copies.
 
-- On macOS without WezTerm Custom, use the repository's native `WezTerm Floating Tabs` companion to place clickable numbered badges and a clock across each visible window's upper edge.
-  Keep its Accessibility grant interactive; never request Screen Recording or read terminal contents.
-  Sign the helper with the persistent `dotfiles local code signing` certificate in the dedicated `dotfiles-codesign` keychain so rebuilds keep the grant, falling back to ad-hoc signing only if that fails.
-  An enabled Accessibility entry can retain an old ad-hoc code signature after rebuilding; recover with a helper-only `tccutil reset Accessibility com.dboyza.wezterm-floating-tabs`, then a fresh manual grant.
-  Exchange only window identities, tab IDs, freshness timestamps, optional program or folder labels and alert flags, and the explicit `new_tab` and `close_tab` actions through the private state directory.
+- Share floating-tab behavior between the Windows companion and native tabs through `wezterm/config/`.
+  Describe tab labels, paths, progress, and alerts once in `tab_info.lua` through its shared cache.
+  Exchange only window identities, tab IDs, freshness timestamps, and optional labels, paths, progress, and alert flags with the companion, never terminal contents.
   Make every tab action (`close_tab`, `move_tab`, `rename_tab`, `duplicate_tab`, `detach_tab`) activate the tab first, and make `close_tab` run the confirmed close action, never close silently.
-  Keep tab labels, git branches, paths, and progress described once in `wezterm/config/tab_info.lua` through a shared cache, reading branches from repository files rather than child processes.
-  Offer on macOS badges drag-to-reorder, middle-click close, a right-click menu, a path tooltip, and a progress ring; Windows gets branches, progress rings, and middle-click close.
-  Style macOS badges as frosted-glass pills with fades and slides, labels that fall back to numbers when they would crowd out the clock, rose alert dots for background bells and long commands, and hover close buttons; Windows keeps the same behavior without blur, shadows, or animation.
-  Let the macOS clock focus its window on click and move it on drag through Accessibility, placing the panels in the same step.
-  Stop clock drags where the strip still fits below the menu bar; Accessibility moves are not clamped by the system.
-  Double-clicking the clock restores the launch geometry centered on the window's screen; keep `launchBounds` in step with `config/geometry.lua`.
-  Follow native moves and resizes from CoreGraphics bounds every display frame while the mouse is held, then resync with a full refresh.
-  Switch to native tabs the moment a followed window loses room above it, and acknowledge again as soon as room returns.
-  Keep a + button after the last floating tab on macOS and Windows, sharing the portable new-tab shortcut's domain and working directory.
+  Keep the + button on the portable new-tab shortcut's domain and working directory.
   Consume click requests before acting so new-tab requests cannot replay.
-  Service helper input every 16 ms, keeping heartbeat, fallback, and clock work on the slower maintenance cadence.
+  Service companion input every 16 ms, keeping heartbeat, fallback, and clock work on the slower maintenance cadence.
   Rearm WezTerm's status timer with a status setter even on input-only ticks; idle windows otherwise stop polling in WezTerm 20240203.
-  Validate latency and reloads with `tests/wezterm-floating-tabs.sh --e2e` in disposable macOS GUI windows, and require an explicit Lua test verdict because WezTerm can exit successfully after falling back from a configuration error.
-  Publish tab changes from the window-title event and watch the state directory for atomic replacements so badge highlighting does not wait for status polling.
-  Hide native tabs only after a fresh acknowledgment for the same window; restore them if the helper fails or there is no room above the window.
-  Keep macOS overlays and acknowledgments active when another application gains focus, following their window's stacking order instead of switching to native tabs.
-  Keep each overlay while its CoreGraphics window exists and its snapshot is fresh: Accessibility times out during focus changes and lists no windows on other Spaces.
-  Park off-screen or system-displaced windows (other Spaces, hidden, minimized, Show Desktop) with panels hidden but acknowledgments kept; only a lasting AX failure removes a visible window's overlay.
-  Keep panels bound to their window's Space rather than joining all Spaces, so desktop switches slide them with the window.
-  Keep snapshots, acknowledgments, click requests, and overlay panels isolated per GUI process and window; preserve native window stacking order.
-  Keep focused-window overlays at floating level so clicks cannot raise the terminal over them; background overlays stay at normal level and follow their own window.
-  Promote a window's overlay on mouse-down or app activation from CoreGraphics order, before Accessibility confirms focus; a brief flash on refocus remains.
-  Keep the native numbered tab bar and centered clock as the Linux default and macOS/Windows fallback.
+  Require an explicit Lua test verdict because WezTerm can exit successfully after falling back from a configuration error.
+  Publish tab changes from the window-title event so badge highlighting does not wait for status polling.
+  Hide native tabs only after a fresh acknowledgment for the same window; restore them if the companion fails or there is no room above the window.
+  Keep snapshots, acknowledgments, and click requests isolated per GUI process and window.
+  Keep the native numbered tab bar and centered clock as the Linux default and the macOS and Windows fallback.
   Center the native clock using the full window pixel width and terminal cell width, including the padded area.
-  Keep the one-pixel muted lavender border and macOS overlays identical whether or not the window is focused.
-  Reserve the bright lavender badge fill for the active tab; use subdued inactive badges and a neutral 12-hour `h:mm AM/PM` clock in both companions and the native fallback.
-  Outline the companion clocks in the window border's `subtle` lavender.
-  Square the macOS window corners with WezTerm nightly's `MACOS_FORCE_SQUARE_CORNERS` so the one-pixel border runs edge to edge; the helper draws no corner arcs, which would otherwise track the system corner radius.
+  Reserve the bright lavender fill for the active tab; use subdued inactive tabs and a neutral 12-hour `h:mm AM/PM` clock.
+  Keep the one-pixel muted lavender macOS window border identical whether or not the window is focused, and square the corners with WezTerm nightly's `MACOS_FORCE_SQUARE_CORNERS` so it runs edge to edge.
 
 - On Windows, build the native floating-tab companion from `wezterm/floating-tabs/windows.cs` with the inbox .NET Framework compiler through `scripts/install-wezterm-floating-tabs.ps1`.
   Install it on the Windows host, including for WSL sessions; keep its bridge under the Windows user profile with a user/SYSTEM-only ACL.
@@ -272,15 +254,16 @@ Use [the code map](docs/code-map.md) to find the relevant entry points and verif
   Use nonactivating owned windows, per-monitor DPI, and native fallback when maximized, fullscreen, or badges cannot fit.
   Let Windows DWM draw the rounded, muted lavender window outline and dim it on focus loss; keep Windows Lua frame border widths at zero so an inner rectangle cannot square off the corners.
   Apply DWM frame styling independently of badge visibility so it persists when another application has focus.
+  Draw progress rings, alert dots, hover close buttons, and middle-click close without blur, shadows, or animation, and outline the clock in `subtle` lavender.
   Keep Windows overlays and acknowledgments active on focus loss, following their owner's stacking order behind other applications without switching to native tabs.
   Validate DWM border colors separately from native setter success; `DWMWA_BORDER_COLOR` does not provide portable getter readback.
   Windows Lua rename cannot replace an existing destination; retain the last valid snapshot during replacement gaps until its freshness deadline.
   Run `tests/wezterm-floating-tabs.ps1` for native layout and real Windows WezTerm bridge checks.
 
-- Treat `tests/fixtures/floating-tabs.json` as the shared Lua/Swift/C# snapshot contract.
+- Treat `tests/fixtures/floating-tabs.json` as the shared Lua/C# snapshot contract.
   Keep freshness in seconds, input timing in milliseconds, byte limits explicit, and requests consumed before execution.
 
-- Exit both floating-tab helpers once no WezTerm GUI is running; WezTerm launches them detached, and starts them again with its next window.
+- Exit the Windows companion once no WezTerm GUI is running; WezTerm launches it detached, and starts it again with its next window.
 
 ## Shell, clipboard, and multiplexers
 

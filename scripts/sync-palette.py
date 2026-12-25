@@ -43,15 +43,6 @@ def tmux():
     return "\n".join([f'set -g @pal_{name} "{value}"' for name, value in p.items()] + options)
 
 
-def swift():
-    out = ["enum Palette {"]
-    for name, value in PALETTE.items():
-        r, g, b = rgb(value)
-        out.append(f"    static let {name} = NSColor(srgbRed: {r}/255, green: {g}/255, blue: {b}/255, alpha: 1)")
-    out.append("}")
-    return "\n".join(out)
-
-
 def csharp():
     out = ["internal static class Palette {"]
     for name, value in PALETTE.items():
@@ -69,7 +60,6 @@ def csharp():
 TARGETS = [
     ("starship/starship.toml", "#", starship),
     ("tmux/.tmux.conf", "#", tmux),
-    ("wezterm/floating-tabs/main.swift", "//", swift),
     ("wezterm/floating-tabs/windows.cs", "//", csharp),
 ]
 

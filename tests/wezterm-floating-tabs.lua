@@ -1,4 +1,4 @@
--- Run with the real WezTerm Lua API and an isolated fixture home.
+-- Run the Windows bridge with the real WezTerm Lua API and an isolated fixture home.
 local wezterm = require 'wezterm'
 local home = assert(os.getenv('DOTFILES_FLOATING_TEST_HOME'))
 local original_home, original_on, original_spawn = wezterm.home_dir, wezterm.on, wezterm.background_child_process
@@ -22,9 +22,8 @@ for _, case in ipairs(fixtures.requests) do
 end
 local config = assert(loadfile(source))(source)
 wezterm.on = original_on
-local expected_border = wezterm.target_triple:lower():find('windows') and '0px' or '1px'
 for _, field in ipairs({ 'border_left_width', 'border_right_width', 'border_top_height', 'border_bottom_height' }) do
-  assert(config.window_frame[field] == expected_border, 'Windows must not draw a square border inside its native rounded frame')
+  assert(config.window_frame[field] == '0px', 'Windows must not draw a square border inside its native rounded frame')
 end
 -- Section: Per-window bridge and GUI stand-ins
 local root = home .. '/.local/state/dotfiles/wezterm-floating-tabs/'
@@ -51,15 +50,7 @@ local selected = 0
 local window_id = 42
 -- Tab 11 runs Neovim; tab 12 is a plain shell in /work/repo.
 local programs = { [11] = '/usr/bin/nvim', [12] = '/bin/zsh' }
--- A fixture repository on a feature branch, with a subfolder to exercise the upward search.
-local repository = home .. '/work/repo'
-os.execute('mkdir -p "' .. repository .. '/.git" "' .. repository .. '/src"')
-do
-  local head = assert(io.open(repository .. '/.git/HEAD', 'w'))
-  head:write('ref: refs/heads/feature/strip\n')
-  head:close()
-end
-local directories = { [11] = '/work/elsewhere', [12] = repository }
+local directories = { [11] = '/work/elsewhere', [12] = '/work/repo' }
 local titles, detached = {}, nil
 local progress = { [11] = { Percentage = 70 }, [12] = 'Indeterminate' }
 local function tab(id, index)
@@ -113,34 +104,10 @@ local snapshot = read('window-' .. key .. '.json')
 assert(#snapshot.tabs == 2 and snapshot.tabs[2].id == 12)
 assert(snapshot.tabs[1].label == 'nvim' and snapshot.tabs[2].label == 'repo', 'tabs must name their program or folder')
 assert(snapshot.tabs[1].alert == nil and snapshot.tabs[2].alert == nil)
--- Richer hints: progress from the terminal, and the git branch read from the fixture repository.
+-- Richer hints: progress from the terminal, and the directory.
 assert(snapshot.tabs[1].progress == 70 and snapshot.tabs[1].progress_state == 'normal', 'percent progress must publish')
 assert(snapshot.tabs[2].progress == nil and snapshot.tabs[2].progress_state == 'indeterminate', 'indeterminate progress has no percent')
-assert(snapshot.tabs[1].path == '/work/elsewhere' and snapshot.tabs[1].branch == nil, 'non-repositories have a path but no branch')
-if not wezterm.target_triple:find('windows') then
-  assert(snapshot.tabs[2].branch == 'feature/strip', 'repositories report their branch')
-  assert(snapshot.tabs[2].path:find('/work/repo', 1, true), 'tabs must publish their directory for tooltips')
-  directories[12] = repository .. '/src'
-  update(window)
-  assert(read('window-' .. key .. '.json').tabs[2].branch == 'feature/strip', 'subfolders of a repository report its branch')
-  directories[12] = repository
-  -- Long branches publish the same shortened name on cache hits as on the first read.
-  local long_repository = home .. '/work/long'
-  os.execute('mkdir -p "' .. long_repository .. '/.git"')
-  local head = assert(io.open(long_repository .. '/.git/HEAD', 'w'))
-  head:write('ref: refs/heads/feature/' .. string.rep('very-long-branch-', 6) .. '\n')
-  head:close()
-  directories[12] = long_repository
-  update(window)
-  local first_branch = read('window-' .. key .. '.json').tabs[2].branch
-  titles[11] = 'probe'
-  update(window)
-  local cached = read('window-' .. key .. '.json').tabs
-  assert(first_branch and cached[1].label == 'probe' and cached[2].branch == first_branch,
-    'cached branches must stay shortened and publishable: ' .. tostring(first_branch))
-  titles[11] = nil
-  directories[12] = repository
-end
+assert(snapshot.tabs[1].path == '/work/elsewhere', 'tabs must publish their directory')
 -- Zero-width marks pass column truncation, so labels must also respect the byte limit.
 titles[11] = 'a' .. string.rep('\u{301}', 60)
 update(window)

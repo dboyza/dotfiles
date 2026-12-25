@@ -1,9 +1,7 @@
--- Describe each tab for the floating strip and native fallback: label, git branch, path, progress, alerts.
-return function(wezterm, protocol, platform)
+-- Describe each tab for the floating strip and native fallback: label, path, progress, alerts.
+return function(wezterm, protocol)
   local info = {}
   local LABEL_COLUMNS = 12
-  local BRANCH_COLUMNS = 14
-  local GIT_CACHE_SECONDS = 3
   local SHELLS = { zsh = true, bash = true, fish = true, sh = true, dash = true, nu = true, pwsh = true, powershell = true }
 
   -- Remote, closing, or mocked panes can fail any lookup; a failed call is simply no value.
@@ -41,48 +39,6 @@ return function(wezterm, protocol, platform)
     if process ~= '' and not SHELLS[process] then return clean(process, LABEL_COLUMNS, protocol.max_label_bytes) end
     local cwd = directory_of(pane_info.current_working_dir)
     return clean((cwd and cwd == wezterm.home_dir) and '~' or basename(cwd), LABEL_COLUMNS, protocol.max_label_bytes)
-  end
-
-  -- Section: Git branch from repository files, cached briefly (no child processes)
-  local function read_first_line(path)
-    local file = io.open(path, 'r')
-    if not file then return nil end
-    local line = file:read('*l')
-    file:close()
-    return line
-  end
-
-  local function git_head(directory)
-    for _ = 1, 16 do
-      local head = read_first_line(directory .. '/.git/HEAD')
-      if head then return head end
-      -- Worktrees and submodules keep a `.git` file that points at the real directory.
-      local pointer = (read_first_line(directory .. '/.git') or ''):match('^gitdir:%s*(.+)$')
-      if pointer then
-        local absolute = pointer:match('^/') and pointer or (directory .. '/' .. pointer)
-        local linked = read_first_line(absolute .. '/HEAD')
-        if linked then return linked end
-      end
-      local parent = directory:match('^(.*)/[^/]+$')
-      if not parent or parent == '' then return nil end
-      directory = parent
-    end
-  end
-
-  local function git_branch(directory)
-    local key = 'floating_git_' .. directory
-    local cached = wezterm.GLOBAL[key]
-    local now = os.time()
-    if cached then
-      local entry = wezterm.json_parse(cached)
-      if now - entry.at < GIT_CACHE_SECONDS then return entry.branch end
-    end
-    local head = git_head(directory)
-    -- Cache the shortened name so cache hits publish the same hint as the first read.
-    local branch = head and clean(head:match('^ref: refs/heads/(.+)$') or head:sub(1, 7), BRANCH_COLUMNS,
-      protocol.max_branch_bytes)
-    wezterm.GLOBAL[key] = wezterm.json_encode({ at = now, branch = branch })
-    return branch
   end
 
   -- Display path for the tooltip, with the home directory abbreviated.
@@ -137,7 +93,7 @@ return function(wezterm, protocol, platform)
   end)
 
   -- Section: Shared hints cache
-  -- Mux panes know their process, branch, and progress, while title and tab-format events often omit them.
+  -- Mux panes know their process and progress, while title and tab-format events often omit them.
   -- One cache keeps every publisher agreeing, so badges never flip between forms.
   local function hints_key(tab_id) return 'floating_tab_hints_' .. tostring(tab_id) end
   local function stored_hints(tab_id)
@@ -174,9 +130,6 @@ return function(wezterm, protocol, platform)
       local custom = try(function() return item.tab:get_title() end)
       local directory = directory_of(cwd)
       hints.label = tab_label({ foreground_process_name = name, current_working_dir = cwd }, custom)
-      -- Branches are read from local disk only; remote and WSL panes report paths this host cannot see.
-      local domain = try(function() return pane:get_domain_name() end)
-      if directory and not platform.is_windows and domain == 'local' then hints.branch = git_branch(directory) end
       hints.path = display_path(directory)
       hints.progress, hints.progress_state = tab_progress(pane)
     end

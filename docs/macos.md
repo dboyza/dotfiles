@@ -48,7 +48,7 @@ Apple's Command Line Tools are required, but the full Xcode application is not.
 
    The preflight verifies Command Line Tools and reports whether Nix or Homebrew will be installed.
    No package update or system activation starts until that preflight succeeds.
-   The script installs Nix, Homebrew when needed, nix-darwin, Home Manager, command-line tools, JetBrains Mono Nerd Font, WezTerm, and tracked configuration.
+   The script installs Nix, Homebrew when needed, nix-darwin, Home Manager, command-line tools, JetBrains Mono Nerd Font, tracked configuration, and [WezTerm Custom](#wezterm-custom).
    It may request your macOS password.
    Desktop apps are installed only when absent; activation does not update or replace existing versions.
    The inventory includes OpenSuperWhisper, Stats, and Strafe.
@@ -62,7 +62,7 @@ Apple's Command Line Tools are required, but the full Xcode application is not.
 
 3. Close every Terminal window after the script prints `Bootstrap complete`.
 
-4. Open WezTerm from Spotlight or the Applications folder.
+4. Open WezTerm Custom from Spotlight or `~/Applications`.
 
 5. Verify the installation inside WezTerm.
 
@@ -94,7 +94,7 @@ The Mac App Store still handles Amphetamine through Homebrew's `mas`; Wallper re
 
 ## Managed desktop applications
 
-Activation installs missing copies of Google Chrome, Visual Studio Code, BoringNotch, WezTerm, Wallper, and Amphetamine.
+Activation installs missing copies of Google Chrome, Visual Studio Code, BoringNotch, Wallper, and Amphetamine.
 Existing apps are skipped regardless of version or whether they were installed with Homebrew or manually.
 The installer checks `/Applications`, `~/Applications`, and their subfolders, and uses Spotlight bundle identifiers to find renamed apps or apps installed elsewhere.
 Unindexed apps outside those folders cannot be discovered automatically; move them into an Applications folder before activation if needed.
@@ -103,7 +103,7 @@ Homebrew automatic updates, activation upgrades, and installation cleanup are di
 Apps may still update themselves according to their own preferences.
 
 The inventory lives in `nix/macos-apps.json`, and `scripts/install-macos-apps.py` runs as the primary user during nix-darwin activation.
-Missing Chrome, VS Code, BoringNotch, and WezTerm apps install through Homebrew into `~/Applications`.
+Missing Chrome, VS Code, and BoringNotch apps install through Homebrew into `~/Applications`.
 [Amphetamine](https://apps.apple.com/us/app/amphetamine/id937984704) installs through the Mac App Store using the Homebrew-provided `mas` CLI and app ID `937984704`.
 Sign in to the App Store on a new Mac before activation; macOS may prompt for authentication or administrator permission when installing it.
 An existing Amphetamine installation skips all App Store commands, regardless of version.
@@ -215,23 +215,23 @@ git pull --ff-only
 ./bootstrap.sh
 ```
 
-When WezTerm Custom is installed, it is the main terminal; see [WezTerm Custom](#wezterm-custom) for its upgrades.
-The regular WezTerm uses the nightly build; the last stable release dates from February 2024.
-Activation skips an existing WezTerm, so update it explicitly:
-
-```sh
-brew upgrade --cask --greedy wezterm@nightly
-```
-
-To move an existing stable installation to nightly, run `brew uninstall --cask wezterm` and then `brew install --cask wezterm@nightly`, and restart WezTerm.
+Bootstrap installs WezTerm Custom only when it is missing; see [WezTerm Custom](#wezterm-custom) for its upgrades.
 
 See [operations](operations.md) for non-mutating checks, testing, and recovery.
 
 ## WezTerm Custom
 
-WezTerm Custom is a local build of WezTerm nightly with the floating tabs built in, so it needs no companion app or Accessibility permission.
-Its source and guide live in `~/code/wezterm-floating`, outside this repository, and bootstrap does not install it.
-It loads the same `~/.wezterm.lua`, and its `wezterm` launchers in `~/.local/bin` come before Homebrew's.
+The macOS terminal is WezTerm Custom, a build of WezTerm nightly with floating tabs built in.
+It needs no companion app or Accessibility permission, and it loads the same `~/.wezterm.lua`.
+Its source is the private repository `dboyza/wezterm-floating`, checked out at `~/code/wezterm-floating`; the guide there covers building, signing, and design.
+
+On a new Mac, `./bootstrap.sh` finishes by downloading and building it, which takes a few minutes and a few GB.
+It asks you to sign in to GitHub first when needed.
+Without access to that repository, install the regular WezTerm, which shows its native numbered tabs and clock:
+
+```sh
+brew install --cask wezterm@nightly
+```
 
 An **↑ Update** button appears beside the tabs when a newer nightly is out.
 To upgrade from a shell instead, run:
@@ -241,74 +241,15 @@ To upgrade from a shell instead, run:
 ```
 
 Add `--rollback` to return to the previous build.
-The regular WezTerm stays installed as a fallback, using the companion described below.
 
 ## Floating WezTerm tabs
 
-This section covers the regular WezTerm; WezTerm Custom has the same tabs and clock without the companion.
-
-The native `WezTerm Floating Tabs` companion places clickable tab numbers above each visible WezTerm window, straddling its lavender border, with the clock centered above the same window.
-The + button after the last tab creates a new tab using the same action as `Control+Shift+T`.
-The one-pixel border, badges, and clock look the same whether or not their window is focused; the active tab keeps its lavender fill beside subdued inactive badges and a smaller translucent 12-hour clock with AM/PM.
-The clock's outline uses the same lavender as the window border.
-Badges are frosted-glass pills with a soft shadow; the active fill fades between tabs, and opening or closing a tab slides its neighbors.
-Each badge names its tab's program, or its folder at a plain shell (for example `2 nvim` or `3 my-project`), and drops the names for numbers alone when the window is too narrow to keep the clock.
-Each named badge also shows the folder's git branch, and a progress ring appears on a tab whose program reports progress (a percent ring, a spinner when unknown, or a rose ring on error).
-Hovering a badge shows its full path.
-Drag a badge to reorder tabs, middle-click it to close, or right-click for Rename, Duplicate, Move to New Window, and Close.
-A rose dot marks a background tab where a bell rang or a command that ran for 10 seconds or more finished; viewing the tab clears it.
-Hover a named badge to reveal an `×` that closes the tab with the usual confirmation.
-Hovering the clock swaps the time for the date, and wide windows add the weekday; the clock's colon pulses once a second.
-Click the clock to focus its window, drag it to move the window, or double-click it to restore the centered launch size.
-A clock drag stops just below the menu bar; dragging a window higher by other means switches to native tabs until there is room again.
-The badges and clock follow the window every display frame while it moves or resizes.
-The badges follow window moves and resizes without taking keyboard focus.
-Focused-window overlays stay above terminal clicks; background overlays retain their window stacking order.
-WezTerm's window corners are square on macOS, so the lavender outline runs edge to edge.
-Other applications do not get overlays.
-
-macOS activation builds the helper from `wezterm/floating-tabs/main.swift` using Apple's Command Line Tools and installs it into `~/Applications/WezTerm Floating Tabs.app`.
-Activation skips this step when WezTerm Custom is installed; add `--force` below to update the companion anyway.
-To install or update it without activating the rest of the dotfiles, run:
-
-```sh
-./scripts/install-wezterm-floating-tabs.sh
-open -g "$HOME/Applications/WezTerm Floating Tabs.app"
-```
-
-Allow **WezTerm Floating Tabs** in **System Settings > Privacy & Security > Accessibility** when prompted.
-The helper needs this permission to identify and follow WezTerm windows.
-It does not need Screen Recording permission and does not read terminal text.
-After installing, reload the WezTerm configuration or restart WezTerm; subsequent GUI sessions start the helper automatically.
-The installer signs the helper with a persistent self-signed certificate in its own `dotfiles-codesign` keychain, so rebuilds keep the Accessibility grant.
-If that signing fails, it falls back to an ad-hoc signature that needs a fresh grant after every rebuild.
-An enabled switch can still refer to an older build's code signature; toggling it may not replace that stale record.
-Quit the helper in Activity Monitor, reset only its permission, and relaunch it:
-
-```sh
-tccutil reset Accessibility com.dboyza.wezterm-floating-tabs
-open -g "$HOME/Applications/WezTerm Floating Tabs.app"
-```
-
-Enable the new Accessibility entry when prompted.
-This does not reset permissions for any other application.
-The grant remains manual; neither activation nor WezTerm startup changes macOS permissions.
-WezTerm launches the installed helper once when the first window in a new GUI process updates its status, so no separate login item is needed.
-
-Click a number to focus its window and switch tabs, or keep using the existing terminal shortcuts.
-Click requests are checked every 16 ms; the clock, heartbeat, and native-tab fallback retain their slower maintenance cadence.
-The clock hides when tabs need its space; crowded tab strips can scroll horizontally.
-The badges stay attached when another application is focused, following their WezTerm window behind other windows.
-The helper uses the native tab bar when a window enters fullscreen or sits too close to the menu bar for external badges.
-If the helper quits or permission is revoked, the native tab bar returns within a few seconds.
-To stop the helper for the current WezTerm session, quit `wezterm-floating-tabs` in Activity Monitor.
-Windows has a [native companion](windows-wsl.md#floating-wezterm-tabs-and-clock), including when displaying WSL sessions.
-Linux GUI WezTerm retains its native numbered tabs and clock.
-
-The private `~/.local/state/dotfiles/wezterm-floating-tabs` directory contains separate snapshots, acknowledgments, and click requests for each window, identified by GUI process and window ID.
-Closed-window snapshots expire and are cleaned up after 30 seconds.
-Window titles include an opaque identity so the companion never attaches another WezTerm process's tabs to the wrong window.
-It does not collect command lines, working directories, terminal contents, or session history.
-Run `./tests/wezterm-floating-tabs.sh` on macOS to check the native layout and the real WezTerm bridge in an isolated fixture home.
-Add `--e2e` in a desktop session to measure activation latency across two disposable idle windows before and after a configuration reload.
-This exercises the helper's click-request protocol without reading terminal contents or requiring a new Accessibility grant.
+Numbered pills and a centered clock straddle the top edge of each window.
+Each pill names its tab's program, or its folder at a plain shell, with the folder's git branch; names give way to numbers when the window is too narrow.
+Click a pill to switch tabs, drag it to reorder, and use its hover `×` or a middle-click to close it with the usual confirmation.
+Right-click it to rename, duplicate, move to a new window, or close the tab, and hover for the full path.
+The + button creates a new tab using the same action as `Control+Shift+T`.
+A rose dot marks a background tab where a bell rang or a command that ran for 10 seconds or more finished; a ring shows progress that programs report.
+Hover the clock for the date, drag it to move the window, or double-click it to restore the centered launch size.
+WezTerm's native tab bar returns in fullscreen and when there is no room above the window.
+Windows has a [native companion](windows-wsl.md#floating-wezterm-tabs-and-clock), including when displaying WSL sessions; Linux keeps native tabs.

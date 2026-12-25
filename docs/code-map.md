@@ -12,10 +12,11 @@ Tiny files and configuration tables use their existing structure instead of arti
 | Setup order, preflight, backup, activation | `bootstrap.sh`, `scripts/lib/bootstrap-{common,linux,macos}.sh` | `tests/bootstrap-latest.sh` |
 | Platforms, package ownership, managed home paths | `flake.nix`, `nix/{home,homebrew,darwin}.nix` | `tests/nix-evaluation.sh`, `tests/live-config.sh`, `./bootstrap.sh --check` |
 | Missing macOS desktop apps | `nix/macos-apps.json`, `scripts/install-macos-apps.py` | `tests/macos-apps.py` |
+| WezTerm Custom on macOS | `scripts/install-wezterm-custom.sh`; source and checks in `~/code/wezterm-floating` | `tests/bootstrap-latest.sh` |
 | Tool downloads, verification, updates, launch | `scripts/managed-tools.json`, `scripts/dotfiles-tool.mjs`, thin per-tool launchers | `tests/tool-{native,updates}.test.mjs` |
 | Windows host installation | `scripts/install-windows-{fonts,tools,wezterm}.ps1` | `tests/windows.ps1` on PowerShell |
 | Terminal appearance, keys, window sizing | `wezterm/.wezterm.lua`, `wezterm/config/{appearance,keys,geometry,platform}.lua` | `tests/compatibility.sh`, `tests/check-verdicts.sh` |
-| Floating tabs and native fallback | `wezterm/config/{tabs,protocol}.lua`, `wezterm/floating-tabs/{main.swift,windows.cs}` | `tests/wezterm-floating-tabs.sh`, Windows `.ps1` counterpart |
+| Floating tabs and native fallback | `wezterm/config/{tabs,protocol}.lua`, `wezterm/floating-tabs/windows.cs` | `tests/wezterm-floating-tabs.sh`, Windows `.ps1` counterpart |
 | Editor settings, mappings, plugins | `nvim/init.lua`, `nvim/lua/config/`, `nvim/lua/plugins/` | `tests/compatibility.sh`, `tests/keyboard-routing.py` |
 | Clipboard selection and UTF-8 transport | `scripts/dotfiles-clipboard`, `scripts/win-{copy,paste}` | `tests/clipboard.sh`, `tests/wsl-clipboard.sh` |
 | Shared colors | `theme/palette.json`, `scripts/sync-palette.py` | `tests/palette.py`, `tests/compatibility.sh` |
@@ -37,7 +38,7 @@ JSON stays valid JSON, with editing guidance here instead of invented comment fi
 | --- | --- |
 | `scripts/managed-tools.json` | Launcher-name keys with optional `github` release owner/repository; empty objects select publisher-specific discovery; adding a tool also requires its thin launcher and release logic. |
 | `nix/macos-apps.json` | `bundle` and `id` identify apps; select a `cask`, `app_store_id`, or direct `url` with `sha256`; direct sources may add `minimum_macos`, `source_directory`, and `build`; preserve install-only behavior and run installer tests. |
-| `tests/fixtures/floating-tabs.json` | Named snapshot/request inputs and expected validity; update consumers together and run the Lua, Swift, and native Windows checks. |
+| `tests/fixtures/floating-tabs.json` | Named snapshot/request inputs and expected validity; update consumers together and run the Lua and native Windows checks. |
 
 ## Generated and externally managed files
 
@@ -56,5 +57,4 @@ Preserve bundled license and attribution notices.
 Run `./tests/run.sh` to check the configuration.
 Add `--strict` when missing prerequisites should fail the run.
 The runner distinguishes passed, failed, skipped, and unavailable checks; platform simulation does not establish native runtime coverage.
-Run `bash tests/wezterm-floating-tabs.sh --e2e` in a macOS desktop session to measure the bridge in disposable GUI windows, including reloads.
 On native Windows, run `powershell -NoProfile -File tests/windows.ps1` to exercise the Windows installers and companion path.

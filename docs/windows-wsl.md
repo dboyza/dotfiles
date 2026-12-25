@@ -143,7 +143,7 @@ Remove-Item Env:DOTFILES_TOOL_UPDATE
 
 ## Floating WezTerm tabs and clock
 
-The native Windows companion draws clickable numbered tabs, a + button after the last tab, and a centered clock across each WezTerm window's upper edge, using the same colors as the macOS helper.
+The native Windows companion draws clickable numbered tabs, a + button after the last tab, and a centered clock across each WezTerm window's upper edge, using the same colors as macOS.
 The active tab keeps its lavender fill beside dark inactive badges and a smaller dark 12-hour clock with AM/PM.
 Inactive tabs, the + button, and the clock have two-pixel, DPI-scaled lavender outlines.
 Tab bubbles and the + button are at least 48 pixels wide before display scaling, with extra room for longer tab numbers.
@@ -171,7 +171,7 @@ PowerShell 5.1 and 7 are supported.
 The companion follows window movement and per-monitor scaling without taking keyboard focus.
 It also applies Windows 11's native rounded, muted lavender window outline, with no competing rectangular border inside it.
 The outline dims when its window loses focus; Windows controls the square edges of maximized and fullscreen windows.
-Badges are pills that name their tab's program or folder with its git branch (when the pane is local), show a progress ring for programs that report progress, show a rose dot for bells and long commands finishing in a background tab, highlight on hover, and reveal an `×` that closes the tab with confirmation.
+Badges are pills that name their tab's program or folder, show a progress ring for programs that report progress, show a rose dot for bells and long commands finishing in a background tab, highlight on hover, and reveal an `×` that closes the tab with confirmation.
 They switch to numbers alone when names would crowd out the clock, and blend toward the dark base while their window is unfocused.
 The glass blur, shadows, animations, path tooltips, drag-to-reorder, and right-click menu of the macOS companion are not available in these shaped windows; middle-click closes a tab.
 The floating badges remain attached when another application gains focus, following their WezTerm window behind other windows without switching to native tabs.

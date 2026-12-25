@@ -57,5 +57,5 @@ load('appearance')(wezterm, config, platform, palette)
 load('keys')(wezterm, config, platform)
 load('geometry')(wezterm, platform)
 local protocol = load('protocol')
-load('tabs')(wezterm, config, platform, protocol, palette, load('tab_info')(wezterm, protocol, platform))
+load('tabs')(wezterm, config, platform, protocol, palette, load('tab_info')(wezterm, protocol))
 return config

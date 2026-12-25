@@ -32,7 +32,7 @@ Run:
 
 The command updates declared Nix package and plugin inputs, checks the result, and activates it.
 It also installs or upgrades WezTerm through Winget on Windows.
-On macOS, desktop apps are installed only when missing; existing versions are preserved.
+On macOS, desktop apps, including [WezTerm Custom](macos.md#wezterm-custom), are installed only when missing; existing versions are preserved.
 The older `./bootstrap.sh --update` form is an alias for the same behavior.
 
 An update may change `flake.lock`.
@@ -135,7 +135,7 @@ Use `./tests/run.sh --strict` to also fail when prerequisites are unavailable.
 A successful default run can therefore still have explicitly reported gaps.
 Native macOS clipboard checks require access to the private pasteboard service; a restricted sandbox can block them.
 
-Run `./tests/wezterm-floating-tabs.sh --e2e` on macOS to measure tab switching in disposable GUI windows before and after configuration reload.
+On macOS, `./tests/wezterm-floating-tabs.sh` simulates the Windows tab bridge; WezTerm Custom's own checks live in its repository.
 On the Windows host, run `./tests/wezterm-floating-tabs.ps1` from PowerShell for native geometry, frame, ACL, and bridge checks.
 Platform simulation and Nix evaluation do not replace these native checks.
 

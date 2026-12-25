@@ -1,17 +1,15 @@
 -- Exchange per-window companion state and render native tabs, borders, and the clock.
 return function(wezterm, config, platform, protocol, palette, tab_info)
-  local is_windows, is_macos = platform.is_windows, platform.is_macos
+  local is_windows = platform.is_windows
   local wsl_tab_action = platform.new_tab
 
   -- Section: Companion discovery and polling cadence
-  -- Native companions exchange tab IDs only, never terminal text or commands.
-  local overlay_root = (is_macos or is_windows) and wezterm.home_dir
-    and (wezterm.home_dir .. '/.local/state/dotfiles/wezterm-floating-tabs/') or nil
-  local overlay_app = is_macos and wezterm.home_dir
-    and (wezterm.home_dir .. '/Applications/WezTerm Floating Tabs.app') or nil
-  local overlay_executable = is_windows and wezterm.home_dir
-    and (wezterm.home_dir .. '/.local/share/dotfiles/wezterm-floating-tabs/wezterm-floating-tabs.exe')
-    or (overlay_app and (overlay_app .. '/Contents/MacOS/wezterm-floating-tabs'))
+  -- Only Windows uses a companion: WezTerm Custom draws its own tabs on macOS, and Linux keeps the native bar.
+  -- It exchanges tab IDs and short labels, never terminal text or commands.
+  local overlay_home = is_windows and wezterm.home_dir or nil
+  local overlay_root = overlay_home and (overlay_home .. '/.local/state/dotfiles/wezterm-floating-tabs/')
+  local overlay_executable = overlay_home
+    and (overlay_home .. '/.local/share/dotfiles/wezterm-floating-tabs/wezterm-floating-tabs.exe')
   local overlay_available = false
   if overlay_executable then
     local file = io.open(overlay_executable, 'rb')
@@ -48,7 +46,7 @@ return function(wezterm, config, platform, protocol, palette, tab_info)
 
   -- Section: Atomic snapshots and request consumption
   local function snapshot_tab(id, index, active, hints)
-    return { id = id, index = index, active = active, label = hints.label, alert = hints.alert, branch = hints.branch,
+    return { id = id, index = index, active = active, label = hints.label, alert = hints.alert,
       path = hints.path, progress = hints.progress, progress_state = hints.progress_state }
   end
 
@@ -151,11 +149,7 @@ return function(wezterm, config, platform, protocol, palette, tab_info)
     local title = overlay_title(window:mux_window():window_id())
     if not wezterm.GLOBAL.floating_tabs_started then
       wezterm.GLOBAL.floating_tabs_started = true
-      if is_windows then
-        wezterm.background_child_process({ overlay_executable })
-      else
-        wezterm.background_child_process({ '/usr/bin/open', '-g', overlay_app })
-      end
+      wezterm.background_child_process({ overlay_executable })
     end
     publish_window_floating_tabs(window, true)
     local ready = protocol.fresh(overlay_read('ready-' .. key .. '.json'), title, os.time())

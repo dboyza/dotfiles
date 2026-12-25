@@ -29,6 +29,7 @@
     "pre-commit"
     "python@3.14"
     "ripgrep"
+    "rustup" # Builds WezTerm Custom.
     "shellcheck"
     "shfmt"
     "socat"

@@ -113,4 +113,6 @@ backup_managed_files
 activate_platform
 verify_installation
 node "$repo_dir/scripts/install-herdr-plugins.mjs"
+# Last, because a new Mac may still need a GitHub sign-in and the build takes minutes.
+[[ "$os" != Darwin ]] || install_wezterm_custom
 printf 'Bootstrap complete. Open a new terminal to use the configured environment.\n'
